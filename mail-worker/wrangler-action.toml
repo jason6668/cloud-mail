@@ -31,7 +31,7 @@ crons = ["0 16 * * *"]	#定时任务每天晚上12点执行
 
 [vars]
 #orm_log = false
-domain = ["ymimi.qzz.io", "8818618.xyz"]				#邮件域名
+domain = ["ymimi.qzz.io", "8818618.xyz", "186988.xyz", "ccma.eu.cc", "comema.eu.cc", "lbj23.qzz.io", "masasn.eu.cc", "missma.qzz.io", "sisu.eu.cc", "sisumasan.dpdns.org", "ymimi.eu.cc", "ymimi.tech"]				#邮件域名
 admin = "admin@8818618.xyz"				#管理员的邮箱
 jwt_secret = "${JWT_SECRET}"			#jwt令牌的密钥
 

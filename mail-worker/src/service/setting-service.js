@@ -40,6 +40,17 @@ const settingService = {
 			throw new BizError(t('noDomainVariable'));
 		}
 
+
+		const customDomainsStr = await c.env.kv.get('custom_domains') || '';
+		setting.customDomains = customDomainsStr;
+
+		if (customDomainsStr) {
+			const customDomains = customDomainsStr.split(',').filter(item => item !== '');
+			domainList = [...domainList, ...customDomains];
+			// de-duplicate
+			domainList = [...new Set(domainList)];
+		}
+
 		domainList = domainList.map(item => '@' + item);
 		setting.domainList = domainList;
 
@@ -105,6 +116,11 @@ const settingService = {
 	},
 
 	async set(c, params) {
+		if (params.customDomains !== undefined) {
+			await c.env.kv.put('custom_domains', params.customDomains);
+			delete params.customDomains;
+		}
+
 		const settingData = await this.query(c);
 		let resendTokens = { ...settingData.resendTokens, ...params.resendTokens };
 		Object.keys(resendTokens).forEach(domain => {
@@ -136,7 +152,7 @@ const settingService = {
 		if (hasOss) {
 
 			if (background) {
-				await r2Service.delete(c,background)
+				await r2Service.delete(c, background)
 				await orm(c).update(setting).set({ background: '' }).run();
 				await this.refresh(c)
 			}

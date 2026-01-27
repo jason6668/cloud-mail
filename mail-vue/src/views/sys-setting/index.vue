@@ -71,6 +71,19 @@
                   </el-button>
                 </div>
               </div>
+              <div class="setting-item">
+                <div>
+                  <span>{{ $t('availableDomains') }}</span>
+                  <el-tooltip effect="dark" :content="$t('availableDomainsDesc')">
+                    <Icon class="warning" icon="fe:warning" width="18" height="18"/>
+                  </el-tooltip>
+                </div>
+                <div class="forward">
+                  <el-button class="opt-button" size="small" type="primary" @click="openCustomDomains">
+                     <Icon icon="fluent:settings-48-regular" width="18" height="18"/>
+                  </el-button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -686,6 +699,16 @@
         </div>
         <el-button type="primary" style="width: 100%;" :loading="settingLoading" @click="saveEmailPrefix">{{ $t('save') }}</el-button>
       </el-dialog>
+      <el-dialog v-model="customDomainsShow" :title="$t('availableDomains')" width="340">
+        <div class="forward-set-body">
+           <el-input-tag tag-type="warning" :placeholder="$t('domainDesc')" v-model="customDomains" @add-tag="customDomainsAddTag"></el-input-tag>
+        </div>
+        <template #footer>
+          <div class="dialog-footer">
+             <el-button :loading="settingLoading" type="primary" @click="saveCustomDomains">{{ $t('save') }}</el-button>
+          </div>
+        </template>
+      </el-dialog>
     </el-scrollbar>
   </div>
 </template>
@@ -730,6 +753,8 @@ const noticePopupShow = ref(false)
 const thirdEmailShow = ref(false)
 const forwardRulesShow = ref(false)
 const emailPrefixShow = ref(false)
+const customDomainsShow = ref(false)
+const customDomains = ref([])
 const showResendList = ref(false)
 const settingStore = useSettingStore();
 const uiStore = useUiStore();
@@ -982,6 +1007,30 @@ function openThirdEmailSetting() {
 
 function openEmailPrefix() {
   emailPrefixShow.value = true
+}
+
+function openCustomDomains() {
+  customDomains.value = []
+  if (setting.value.customDomains) {
+    customDomains.value = setting.value.customDomains.split(',')
+  }
+  customDomainsShow.value = true
+}
+
+function saveCustomDomains() {
+  editSetting({ customDomains: customDomains.value.join(',') })
+}
+
+function customDomainsAddTag(val) {
+   const domains = Array.from(new Set(
+      val.split(/[,，]/).map(item => item.trim()).filter(item => item)
+  ));
+  customDomains.value.splice(customDomains.value.length - 1, 1)
+  domains.forEach(domain => {
+    if (!customDomains.value.includes(domain)) {
+      customDomains.value.push(domain)
+    }
+  })
 }
 
 function openForwardRules() {
