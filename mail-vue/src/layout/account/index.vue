@@ -526,7 +526,7 @@ path[fill="#ffdda1"] {
 .account-box {
 
   border-right: 1px solid var(--el-border-color) !important;
-  background: rgba(255,255,255,.55); backdrop-filter: blur(10px);
+  background: rgba(255,255,255,.72);
   height: 100%;
   overflow: hidden;
 
@@ -589,18 +589,18 @@ path[fill="#ffdda1"] {
   .item {
     background: #ffffff;
     border: 1px solid rgba(15,118,110,.10);
-    border-radius: 16px;
+    border-radius: 8px;
     padding: 14px;
     margin-bottom: 10px;
     margin-left: 12px;
     margin-right: 12px;
     cursor: pointer;
-    box-shadow: 0 1px 2px rgba(18,49,44,.05), 0 10px 24px -16px rgba(18,49,44,.35);
+    
     transition: transform .12s, box-shadow .12s;
-    &:hover{transform:translateY(-1px)}
+    &:hover{background:#f4f8f6}
     .account-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-width:0}
     .avatar{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-      background:linear-gradient(135deg,#0f766e,#2bb3a3);color:#fff;font-weight:800;font-size:16px}
+      background:#185a56;color:#fff;font-weight:800;font-size:16px}
     .account {
       font-weight: 700; font-size:14px; color:#12312c; min-width:0;
       overflow: hidden;
@@ -636,8 +636,8 @@ path[fill="#ffdda1"] {
   }
 
   .item-choose {
-    background: linear-gradient(135deg,#dff2ec,#eef8f4);
-    border-color:#0f766e; box-shadow:0 10px 26px -14px rgba(15,118,110,.55), inset 3px 0 0 #0f766e;
+    background:#e7f0ed;
+    border-color:#185a56;
   }
 }
 
