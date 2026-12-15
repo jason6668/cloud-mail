@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
 
 .main-container {
   min-height: 100%;
-  background: var(--el-bg-color);
+  background: linear-gradient(135deg,#e9f3ef,#f6faf7 60%);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -101,8 +101,8 @@ onBeforeUnmount(() => {
 }
 
 .el-header {
-  background: var(--el-bg-color);
-  border-bottom: solid 1px var(--el-border-color);
+  background: rgba(255,255,255,.72); backdrop-filter: blur(14px);
+  border-bottom: solid 1px rgba(15,118,110,.14); height:64px;
   padding: 0 0 0 0;
 }
 
