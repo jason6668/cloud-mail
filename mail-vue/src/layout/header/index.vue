@@ -372,7 +372,7 @@ function formatName(email) {
     border-radius: 999px;
     color: #ffffff; font-weight:700; font-size:15px;
     box-shadow:0 10px 22px -10px rgba(15,118,110,.6);
-    background: linear-gradient(135deg,#0f766e,#14a08d);
+    background:#185a56;
     transition: all 0.3s ease;
     display: flex;
     align-items: center;
@@ -444,7 +444,7 @@ function formatName(email) {
     cursor: pointer;
 
     .avatar-text {
-      background: linear-gradient(135deg,#0f766e,#2bb3a3);
+      background:#185a56;
       color: #fff; font-weight:700;
       height: 38px;
       width: 38px;
