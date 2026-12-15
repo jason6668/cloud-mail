@@ -20,3 +20,7 @@ export function accountSetAllReceive(accountId) {
     return http.put('/account/setAllReceive', {accountId})
 }
 
+
+export function accountBatchAdd(prefix,count,domain) {
+    return http.post('/account/batchAdd', {prefix,count,domain})
+}
