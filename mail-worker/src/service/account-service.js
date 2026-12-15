@@ -101,6 +101,33 @@ const accountService = {
 		return accountRow;
 	},
 
+	async batchAdd(c, params, userId) {
+		const userRow = await userService.selectById(c, userId);
+		if (!userRow || userRow.email !== c.env.admin) {
+			throw new BizError('只有管理员可以批量生成邮箱', 403);
+		}
+		let { prefix, count, domain } = params || {};
+		prefix = String(prefix || '').trim().toLowerCase();
+		domain = String(domain || '').trim().toLowerCase().replace(/^@/, '');
+		count = Number(count);
+		if (!/^[a-z0-9][a-z0-9._-]*$/.test(prefix)) throw new BizError('前缀只能用小写字母、数字、点、下划线、短横线');
+		if (!Number.isInteger(count) || count < 1 || count > 100) throw new BizError('数量须为 1-100');
+		const setting = await settingService.query(c);
+		if (!setting.domainList.includes('@' + domain)) throw new BizError(t('notExistDomain'));
+		const created = [];
+		const skipped = [];
+		let n = 1;
+		while (created.length < count && n <= count + 500) {
+			const email = prefix + '-' + String(n).padStart(2, '0') + '@' + domain;
+			n++;
+			const exist = await this.selectByEmailIncludeDel(c, email);
+			if (exist) { skipped.push(email); continue; }
+			const row = await orm(c).insert(account).values({ email, userId, name: emailUtils.getName(email) }).returning().get();
+			created.push(row.email);
+		}
+		return { created, skipped };
+	},
+
 	selectByEmailIncludeDel(c, email) {
 		return orm(c).select().from(account).where(sql`${account.email} COLLATE NOCASE = ${email}`).get();
 	},
