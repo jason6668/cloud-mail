@@ -8,8 +8,9 @@
       <div v-infinite-scroll="getAccountList" :infinite-scroll-distance="600" :infinite-scroll-immediate="false">
         <el-card class="item" :class="itemBg(item.accountId)" v-for="item in accounts" :key="item.accountId"
                  @click="changeAccount(item)">
-          <div class="account">
-            {{ item.email }}
+          <div class="account-row">
+            <div class="avatar">{{ (item.email || '?').charAt(0).toUpperCase() }}</div>
+            <div class="account">{{ item.email }}</div>
           </div>
           <div class="opt">
             <div class="send-email" @click.stop>
@@ -515,21 +516,23 @@ path[fill="#ffdda1"] {
 .account-box {
 
   border-right: 1px solid var(--el-border-color) !important;
-  background-color: var(--el-bg-color);
+  background: rgba(255,255,255,.55); backdrop-filter: blur(10px);
   height: 100%;
   overflow: hidden;
 
   .head-opt {
     display: flex;
-    align-items: center;
-    height: 38px;
+    align-items: center; gap:8px;
+    height: 52px; padding:0 14px;
     box-shadow: var(--header-actions-border);
     padding-left: 10px;
     padding-right: 10px;
 
     .icon {
-      cursor: pointer;
+      cursor: pointer; width:34px; height:34px; padding:7px; border-radius:10px;
+      background:#fff; color:#0f766e; box-shadow:0 4px 12px -6px rgba(18,49,44,.3);
     }
+    .icon:active{transform:scale(.94)}
 
     .refresh {
       margin-left: 10px;
@@ -546,7 +549,7 @@ path[fill="#ffdda1"] {
 
   .scrollbar {
     width: 100%;
-    height: calc(100% - 38px);
+    height: calc(100% - 52px);
     overflow: auto;
     @media (max-width: 767px) {
       height: calc(100% - 98px);
@@ -574,17 +577,22 @@ path[fill="#ffdda1"] {
   }
 
   .item {
-    background-color: var(--el-bg-color);
-    border-radius: 8px;
-    padding: 12px 10px;
+    background: #ffffff;
+    border: 1px solid rgba(15,118,110,.10);
+    border-radius: 16px;
+    padding: 14px;
     margin-bottom: 10px;
-    margin-left: 10px;
-    margin-right: 10px;
+    margin-left: 12px;
+    margin-right: 12px;
     cursor: pointer;
-
+    box-shadow: 0 1px 2px rgba(18,49,44,.05), 0 10px 24px -16px rgba(18,49,44,.35);
+    transition: transform .12s, box-shadow .12s;
+    &:hover{transform:translateY(-1px)}
+    .account-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-width:0}
+    .avatar{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#0f766e,#2bb3a3);color:#fff;font-weight:800;font-size:16px}
     .account {
-      font-weight: 600;
-      margin-bottom: 20px;
+      font-weight: 700; font-size:14px; color:#12312c; min-width:0;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
@@ -618,7 +626,8 @@ path[fill="#ffdda1"] {
   }
 
   .item-choose {
-    background: var(--choose-account-background);
+    background: linear-gradient(135deg,#dff2ec,#eef8f4);
+    border-color:#0f766e; box-shadow:0 10px 26px -14px rgba(15,118,110,.55), inset 3px 0 0 #0f766e;
   }
 }
 
