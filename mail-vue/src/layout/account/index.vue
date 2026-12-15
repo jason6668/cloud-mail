@@ -76,7 +76,7 @@
       </div>
 
     </el-scrollbar>
-    <el-dialog v-model="showAdd" :title="$t('addAccount')">
+    <el-dialog v-model="showAdd" :title="$t('addAccount')" append-to-body align-center width="520px" class="add-account-dialog" :close-on-click-modal="true">
       <div class="container">
         <el-input v-model="addForm.email" ref="addRef" type="text" :placeholder="$t('emailAccount')" autocomplete="off">
           <template #append>
@@ -106,13 +106,23 @@
         </el-button>
       </div>
       <el-divider>管理员批量生成</el-divider>
-      <div class="container">
-        <el-input v-model="batchForm.prefix" type="text" placeholder="前缀，如 test-batch" autocomplete="off"/>
-        <el-input-number v-model="batchForm.count" :min="1" :max="100" style="width:110px"/>
-        <el-select v-model="batchForm.suffix" style="width:170px">
-          <el-option v-for="item in domainList" :key="item" :label="item" :value="item"/>
-        </el-select>
-        <el-button class="btn" type="primary" @click="submitBatch" :loading="batchLoading">批量生成</el-button>
+      <div class="batch-box">
+        <label class="field-label">邮箱前缀</label>
+        <el-input v-model="batchForm.prefix" type="text" placeholder="如 test-batch，生成 test-batch-01、-02…" autocomplete="off"/>
+        <div class="batch-row">
+          <div class="batch-col">
+            <label class="field-label">数量</label>
+            <el-input-number v-model="batchForm.count" :min="1" :max="100" controls-position="right" style="width:100%"/>
+          </div>
+          <div class="batch-col grow">
+            <label class="field-label">域名</label>
+            <el-select v-model="batchForm.suffix" style="width:100%">
+              <el-option v-for="item in domainList" :key="item" :label="item" :value="item"/>
+            </el-select>
+          </div>
+        </div>
+        <el-button class="btn batch-btn" type="primary" @click="submitBatch" :loading="batchLoading">批量生成</el-button>
+        <p class="batch-tip">重名自动跳过、编号顺延，生成后可一键复制全部。</p>
       </div>
       <div v-if="batchResult.length" style="margin-top:12px">
         <el-input type="textarea" :rows="Math.min(batchResult.length,8)" readonly :model-value="batchResult.join('\n')"/>
@@ -129,7 +139,7 @@
         <span style="font-size: 12px;color: #F56C6C" v-if="botJsError">{{ $t('verifyModuleFailed') }}</span>
       </div>
     </el-dialog>
-    <el-dialog v-model="setNameShow" :title="$t('changeUserName')">
+    <el-dialog v-model="setNameShow" :title="$t('changeUserName')" append-to-body align-center width="420px" class="add-account-dialog">
       <div class="container">
         <el-input v-model="accountName" type="text" :placeholder="$t('username')" autocomplete="off">
         </el-input>
@@ -643,14 +653,6 @@ path[fill="#ffdda1"] {
   background: var(--el-bg-color);
 }
 
-:deep(.el-dialog) {
-  width: 400px !important;
-  @media (max-width: 440px) {
-    width: calc(100% - 40px) !important;
-    margin-right: 20px !important;
-    margin-left: 20px !important;
-  }
-}
 
 .select {
   position: absolute;
