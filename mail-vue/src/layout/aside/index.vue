@@ -95,7 +95,7 @@ const route = useRoute();
   justify-content: center;
   gap: 5px;
   color: #ffffff;
-  background: linear-gradient(135deg,#0f766e,#14a08d 60%,#2bb3a3);
+  background:#185a56;
   transition: all 0.3s ease;
   max-width: 240px;
   padding: 0 10px;
