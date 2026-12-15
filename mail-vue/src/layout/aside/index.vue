@@ -5,7 +5,7 @@
         <Icon icon="mdi:email-outline" width="24" height="24" />
         <div>{{settingStore.settings.title}}</div>
       </div>
-      <el-menu :collapse="false" text-color="#fff" active-text-color="#fff" style="margin-top: 10px">
+      <el-menu :collapse="false" text-color="#23473f" active-text-color="#0a4f49" style="margin-top: 6px">
         <el-menu-item @click="router.push({name: 'email'})" index="email"
                       :class="route.meta.name === 'email' ? 'choose-item' : ''">
           <Icon icon="hugeicons:mailbox-01" width="20" height="20" />
@@ -83,18 +83,19 @@ const route = useRoute();
 <style lang="scss" scoped>
 
 .title {
-  margin: 15px 10px;
-  height: 45px;
-  border-radius: 6px;
+  margin: 16px 14px 10px;
+  height: 52px;
+  border-radius: 16px;
+  box-shadow:0 10px 24px -10px rgba(15,118,110,.55);
   display: flex;
   position: relative;
-  font-size: 16px;
+  font-size: 17px; letter-spacing:.5px;
   font-weight: bold;
   align-items: center;
   justify-content: center;
   gap: 5px;
   color: #ffffff;
-  background: linear-gradient(135deg, #1890ff, #3a80dd);
+  background: linear-gradient(135deg,#0f766e,#14a08d 60%,#2bb3a3);
   transition: all 0.3s ease;
   max-width: 240px;
   padding: 0 10px;
@@ -122,27 +123,31 @@ const route = useRoute();
 
 
 .manage-title {
-  margin-top: 10px;
-  padding-left: 20px;
-  color: #fff;
+  margin: 18px 14px 6px;
+  padding: 10px 10px 0;
+  border-top: 1px solid rgba(15,118,110,.18);
+  color: #5f716c; font-size:12px; font-weight:700; letter-spacing:2px;
 }
 
 .el-menu-item {
-  margin: 5px 10px !important;
-  border-radius: 6px;
-  height: 36px;
-  padding: 10px !important;
+  margin: 3px 12px !important;
+  border-radius: 12px;
+  height: 44px;
+  padding: 10px 14px !important;
+  font-size: 15px; color:#23473f !important;
+  transition: background .15s, transform .1s;
 }
+.el-menu-item:active{transform:scale(.98)}
 
 .choose-item {
-  font-weight: bold;
-  background: rgba(255, 255, 255, 0.08) !important;
-  backdrop-filter: blur(4px);
+  font-weight: 700; color:#0a4f49 !important;
+  background: #ffffff !important;
+  box-shadow: 0 6px 18px -8px rgba(18,49,44,.35), inset 3px 0 0 #0f766e;
 }
 
 @media (hover: hover) {
   .el-menu-item:hover {
-    background: rgba(255, 255, 255, 0.08) !important;
+    background: rgba(255,255,255,.65) !important;
   }
 }
 
@@ -156,16 +161,16 @@ const route = useRoute();
 }
 
 :deep(.el-menu-item) {
-  background: var(--aside-backgound);
+  background: transparent;
 }
 
 :deep(.el-menu) {
-  background: var(--aside-backgound);
+  background: transparent;
 }
 
 .el-menu {
   border-right: 0;
-  width: 260px;
+  width: 252px;
 }
 
 :deep(.el-divider__text) {
