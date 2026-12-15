@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
 
 .main-container {
   min-height: 100%;
-  background: linear-gradient(135deg,#e9f3ef,#f6faf7 60%);
+  background:transparent;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
