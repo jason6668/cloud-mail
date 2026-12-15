@@ -6,7 +6,7 @@
     </div>
     <div v-perm="'email:send'" class="writer-box" @click="openSend">
       <div class="writer">
-        <Icon icon="material-symbols:edit-outline-sharp" width="22" height="22"/>
+        <Icon icon="material-symbols:edit-outline-sharp" width="20" height="20"/><span class="writer-text">写信</span>
       </div>
     </div>
     <div class="toolbar">
@@ -368,18 +368,18 @@ function formatName(email) {
   margin-left: 5px;
 
   .writer {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    color: #ffffff;
-    background: linear-gradient(135deg, #1890ff, #3a80dd);
+    height: 40px; padding: 0 20px; gap:6px;
+    border-radius: 999px;
+    color: #ffffff; font-weight:700; font-size:15px;
+    box-shadow:0 10px 22px -10px rgba(15,118,110,.6);
+    background: linear-gradient(135deg,#0f766e,#14a08d);
     transition: all 0.3s ease;
     display: flex;
     align-items: center;
     justify-content: center;
 
     .writer-text {
-      margin-left: 15px;
+      margin-left: 2px;
       font-size: 14px;
       font-weight: bold;;
     }
@@ -395,8 +395,8 @@ function formatName(email) {
 
 .breadcrumb-item {
   font-weight: bold;
-  font-size: 14px;
-  color: var(--el-text-color-primary);
+  font-size: 19px; letter-spacing:.5px;
+  color: #12312c; margin-left:6px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -414,7 +414,7 @@ function formatName(email) {
     align-self: center;
     width: 30px;
     height: 30px;
-    border-radius: 4px;
+    border-radius: 12px; width:38px; height:38px; background:rgba(255,255,255,.7);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -422,7 +422,7 @@ function formatName(email) {
   }
 
   .icon-item:hover {
-    background: var(--base-fill);
+    background:#dff2ec;
   }
 
   .notice {
@@ -444,15 +444,14 @@ function formatName(email) {
     cursor: pointer;
 
     .avatar-text {
-      background: var(--el-bg-color);
-      color: var(--el-text-color-primary);
-      height: 30px;
-      width: 30px;
+      background: linear-gradient(135deg,#0f766e,#2bb3a3);
+      color: #fff; font-weight:700;
+      height: 38px;
+      width: 38px;
       display: flex;
       justify-content: center;
       align-items: center;
-      border-radius: 8px;
-      border: 1px solid var(--dark-border);
+      border-radius: 50%; border:none;
     }
 
     .setting-icon {
