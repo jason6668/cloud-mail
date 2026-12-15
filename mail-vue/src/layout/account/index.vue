@@ -104,6 +104,20 @@
         >{{ $t('add') }}
         </el-button>
       </div>
+      <el-divider>管理员批量生成</el-divider>
+      <div class="container">
+        <el-input v-model="batchForm.prefix" type="text" placeholder="前缀，如 test-batch" autocomplete="off"/>
+        <el-input-number v-model="batchForm.count" :min="1" :max="100" style="width:110px"/>
+        <el-select v-model="batchForm.suffix" style="width:170px">
+          <el-option v-for="item in domainList" :key="item" :label="item" :value="item"/>
+        </el-select>
+        <el-button class="btn" type="primary" @click="submitBatch" :loading="batchLoading">批量生成</el-button>
+      </div>
+      <div v-if="batchResult.length" style="margin-top:12px">
+        <el-input type="textarea" :rows="Math.min(batchResult.length,8)" readonly :model-value="batchResult.join('\n')"/>
+        <el-button style="margin-top:8px" @click="copyBatch">复制全部邮箱</el-button>
+        <span v-if="batchSkipped.length" style="margin-left:8px;font-size:12px;color:#909399">跳过已存在 {{ batchSkipped.length }} 个，编号自动顺延</span>
+      </div>
       <div
           class="add-email-turnstile"
           :class="verifyShow ? 'turnstile-show' : 'turnstile-hide'"
@@ -128,7 +142,7 @@
 <script setup>
 import {Icon} from "@iconify/vue";
 import {nextTick, reactive, ref, watch} from "vue";
-import {accountList, accountAdd, accountDelete, accountSetName, accountSetAllReceive} from "@/request/account.js";
+import {accountList, accountAdd, accountDelete, accountSetName, accountSetAllReceive, accountBatchAdd} from "@/request/account.js";
 import {sleep} from "@/utils/time-utils.js"
 import {isEmail} from "@/utils/verify-utils.js";
 import {useSettingStore} from "@/store/setting.js";
@@ -167,6 +181,21 @@ const addForm = reactive({
   email: '',
   suffix: settingStore.domainList[0]
 })
+const batchForm = reactive({ prefix: '', count: 10, suffix: settingStore.domainList[0] })
+const batchLoading = ref(false)
+const batchResult = ref([])
+const batchSkipped = ref([])
+async function submitBatch() {
+  if (!batchForm.prefix.trim()) return
+  batchLoading.value = true
+  try {
+    const res = await accountBatchAdd(batchForm.prefix.trim(), batchForm.count, batchForm.suffix.replace('@',''))
+    batchResult.value = res.created || []
+    batchSkipped.value = res.skipped || []
+    getAccountList(true)
+  } finally { batchLoading.value = false }
+}
+async function copyBatch() { await navigator.clipboard.writeText(batchResult.value.join('\n')) }
 let skeletonRows = 10
 const queryParams = {
   accountId: 0,
