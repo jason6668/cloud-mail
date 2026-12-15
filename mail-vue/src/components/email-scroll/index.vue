@@ -653,7 +653,7 @@ function loadData() {
 :deep(.email-row) {
   display: flex;
   margin: 8px 14px; padding: 14px 8px;
-  background:#ffffff; border:1px solid rgba(15,118,110,.09); border-radius:16px;
+  background:rgba(255,255,255,.78); border-bottom:1px solid rgba(24,90,86,.10); border-radius:0;
   box-shadow:0 1px 2px rgba(18,49,44,.04),0 10px 24px -18px rgba(18,49,44,.4);
   justify-content: space-between;
   cursor: pointer;
@@ -866,7 +866,7 @@ function loadData() {
   }
 
   &:hover {
-    background-color: #f2f9f6; transform: translateY(-1px);
+    background-color: #eef4f1;
     box-shadow:0 14px 28px -18px rgba(15,118,110,.45);
     z-index: 0;
   }
