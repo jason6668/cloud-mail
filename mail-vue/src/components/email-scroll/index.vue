@@ -615,7 +615,7 @@ function loadData() {
     justify-content: center;
     align-items: center;
     padding: 15px 0;
-    color: var(--secondary-text-color);
+    color:#5f716c; font-size:13px; letter-spacing:1px;
   }
 
   .follow-loading {
@@ -652,9 +652,10 @@ function loadData() {
 
 :deep(.email-row) {
   display: flex;
-  padding: 8px 0;
+  margin: 8px 14px; padding: 14px 8px;
+  background:#ffffff; border:1px solid rgba(15,118,110,.09); border-radius:16px;
+  box-shadow:0 1px 2px rgba(18,49,44,.04),0 10px 24px -18px rgba(18,49,44,.4);
   justify-content: space-between;
-  box-shadow: var(--header-actions-border);
   cursor: pointer;
   align-items: center;
   position: relative;
@@ -736,7 +737,7 @@ function loadData() {
     }
 
     .email-sender {
-      color: var(--el-text-color-primary);
+      color:#12312c; font-size:15px;
       display: grid;
       grid-template-columns: auto 1fr auto;
 
@@ -822,7 +823,7 @@ function loadData() {
         grid-template-columns: 1fr;
       }
 
-      .email-subject {
+      .email-subject { font-size:15px; color:#12312c;
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
@@ -865,9 +866,11 @@ function loadData() {
   }
 
   &:hover {
-    background-color: var(--email-hover-background);
+    background-color: #f2f9f6; transform: translateY(-1px);
+    box-shadow:0 14px 28px -18px rgba(15,118,110,.45);
     z-index: 0;
   }
+  @media (max-width:767px){ margin:8px 10px; padding:14px 4px; }
 
   /*&[data-checked="true"] {
     background-color: #c2dbff;
@@ -912,7 +915,7 @@ function loadData() {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 15px;
-  padding: 3px 15px;
+  padding: 10px 16px; background:rgba(255,255,255,.6); backdrop-filter:blur(10px);
   box-shadow: var(--header-actions-border);
 
   .header-left {
@@ -960,8 +963,8 @@ function loadData() {
 }
 
 .unread {
-  height: 6px;
-  width: 6px;
+  height: 9px;
+  width: 9px; box-shadow:0 0 0 3px #cdeae5;
   background: var(--el-color-primary);
   margin-bottom: 2px;
   margin-right: 5px;
