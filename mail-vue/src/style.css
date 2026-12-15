@@ -260,3 +260,38 @@ body{font-size:14.5px;line-height:1.65;letter-spacing:.01em}
   .el-button{min-height:42px}
   body{font-size:15px}
 }
+
+/* ===== 2026-12-15 UI 升级：青绿雾面（与博客呼应） ===== */
+:root{
+  --el-color-primary:#0f766e; --el-color-primary-dark-2:#0b5a54;
+  --el-color-primary-light-3:#3d9a90; --el-color-primary-light-5:#6fb8af;
+  --el-color-primary-light-7:#a7d8d1; --el-color-primary-light-8:#cdeae5; --el-color-primary-light-9:#e6f4f1;
+  --brand:#0f766e; --brand-deep:#0a4f49; --ink:#12312c; --muted:#5f716c;
+  --mist-1:#e9f3ef; --mist-2:#f6faf7; --card:#ffffff;
+  --aside-backgound:linear-gradient(180deg,#dff0e9 0%,#eef6f1 55%,#f7faf7 100%);
+  --choose-account-background:#dff2ec;
+  --email-hover-background:#eef7f3;
+  --email-scroll-content-color:#5f716c;
+  --radius:14px;
+  --shadow-card:0 1px 2px rgba(18,49,44,.05),0 8px 24px -12px rgba(18,49,44,.18);
+  --shadow-pop:0 12px 32px -12px rgba(18,49,44,.28);
+}
+.dark{
+  --aside-backgound:linear-gradient(180deg,#0d2420,#101c1a);
+  --choose-account-background:#173b34; --email-hover-background:#16261f;
+  --card:#1b2422; --ink:#e6f2ee; --muted:#9db8b0;
+}
+body{background:linear-gradient(135deg,var(--mist-1),var(--mist-2) 60%);color:var(--ink);
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",Inter,"Segoe UI",sans-serif;}
+.el-button{border-radius:10px;font-weight:600}
+.el-button:active{transform:scale(.97)}
+.el-input__wrapper,.el-select__wrapper{border-radius:10px!important;box-shadow:0 0 0 1px #cfe0d9 inset!important}
+.el-input__wrapper.is-focus{box-shadow:0 0 0 2px var(--brand) inset!important}
+.el-dialog{border-radius:18px!important;box-shadow:var(--shadow-pop)!important}
+.el-table{--el-table-header-bg-color:#eef6f2;--el-table-row-hover-bg-color:#eef7f3;border-radius:12px}
+.el-tag{border-radius:999px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#b9d2c8;border-radius:99px}
+::-webkit-scrollbar-track{background:transparent}
+@media(max-width:767px){.el-dialog{width:calc(100% - 24px)!important;margin:12px!important}
+  .el-button{min-height:40px}}
