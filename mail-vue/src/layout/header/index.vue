@@ -23,7 +23,7 @@
       <div class="notice icon-item" @click="openNotice">
         <Icon icon="streamline-plump:announcement-megaphone"/>
       </div>
-      <el-dropdown ref="userinfoRef" @visible-change="e => userInfoShow = e" :teleported="false" popper-class="detail-dropdown">
+      <el-dropdown ref="userinfoRef" @visible-change="e => userInfoShow = e" placement="bottom-end" :teleported="true" popper-class="detail-dropdown">
         <div class="avatar" @click="userInfoHide" >
           <div class="avatar-text">
             <div>{{ formatName(userStore.user.email) }}</div>
@@ -204,6 +204,7 @@ function changeLang(lang) {
 }
 
 function openNotice() {
+  localStorage.removeItem('mail-notice-dismissed')
   uiStore.showNotice()
 }
 
@@ -275,7 +276,10 @@ function formatName(email) {
 .detail-dropdown {
   color: var(--el-text-color-primary) !important;
 }
-.search-box{flex:1 1 auto;min-width:0;max-width:420px;margin:0 4px}.search-list{max-height:60vh;overflow:auto}.search-row{padding:12px 6px;border-bottom:1px solid #e3ebe8;cursor:pointer;min-height:44px}.search-row:hover{background:#f4f8f6}.search-subj{font-weight:700;color:#12312c}.search-meta{font-size:12px;color:#5f716c;margin:3px 0}.search-snip{font-size:13px;color:#44554f}.bell{display:flex;align-items:center;min-width:40px;min-height:40px;justify-content:center;cursor:pointer}
+.search-box{flex:0 1 420px;min-width:0;margin-left:auto}
+.detail-dropdown{z-index:3000!important}
+.detail-dropdown .el-dropdown-menu{padding:0}
+@media (max-width:767px){.search-box{flex:1 1 auto}}.search-list{max-height:60vh;overflow:auto}.search-row{padding:12px 6px;border-bottom:1px solid #e3ebe8;cursor:pointer;min-height:44px}.search-row:hover{background:#f4f8f6}.search-subj{font-weight:700;color:#12312c}.search-meta{font-size:12px;color:#5f716c;margin:3px 0}.search-snip{font-size:13px;color:#44554f}.bell{display:flex;align-items:center;min-width:40px;min-height:40px;justify-content:center;cursor:pointer}
 @media (max-width:1100px){.toolbar .notice{display:none}}
 @media (max-width:900px){.breadcrumb-item{display:none}.writer-text{display:none}.header .writer{padding:0 14px}}
 @media (max-width:767px){.search-box{max-width:none;margin:0 2px}.search-box .el-input__inner{font-size:14px}.toolbar .dark-icon,.toolbar .sun-icon{display:none}.header{gap:6px;padding-right:8px}}
@@ -287,7 +291,9 @@ function formatName(email) {
 }
 
 .user-details {
-  width: 250px;
+  width: min(280px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 4px 16px 0;
   font-size: 14px;
   display: grid;
   grid-template-columns: 1fr;
@@ -298,7 +304,7 @@ function formatName(email) {
     margin-top: 10px;
     padding-left: 20px;
     padding-right: 20px;
-    width: 250px;
+    width: 100%;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -336,7 +342,7 @@ function formatName(email) {
   .detail-email {
     padding-left: 20px;
     padding-right: 20px;
-    width: 250px;
+    width: 100%;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -437,7 +443,7 @@ function formatName(email) {
   flex: 0 0 auto;
   gap: 8px;
   @media (max-width: 767px) {
-    gap: 10px;
+    gap: 6px;
   }
 
   .icon-item {
@@ -455,10 +461,7 @@ function formatName(email) {
     background:#dff2ec;
   }
 
-  .notice {
-    font-size: 22px;
-    margin-right: 4px;
-  }
+  .notice { font-size: 22px; }
 
   .dark-icon {
     font-size: 20px;
@@ -487,8 +490,7 @@ function formatName(email) {
     .setting-icon {
       position: relative;
       top: 0;
-      margin-right: 10px;
-      bottom: 10px;
+      margin: 0 -4px 0 0;
     }
   }
 
