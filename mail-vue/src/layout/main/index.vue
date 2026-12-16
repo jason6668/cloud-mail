@@ -47,7 +47,7 @@ watch(() => uiStore.changeNotice, () => {
 })
 
 watch(() => uiStore.changePreview, () => {
-  showNotice(uiStore.previewData)
+  showNotice({...uiStore.previewData, __preview:true})
 })
 
 function showNotice(data) {
@@ -55,6 +55,8 @@ function showNotice(data) {
   if (data.notice === 1) {
     return;
   }
+  const noticeKey = (data.noticeTitle||'') + '|' + (data.noticeContent||'')
+  if (!data.__preview && localStorage.getItem('mail-notice-dismissed') === noticeKey) return
 
   if (elNotification) {
     elNotification.close()
@@ -63,7 +65,7 @@ function showNotice(data) {
   const style = document.createElement('style');
   style.innerHTML = `
   .custom-notice.el-notification {
-    --el-notification-width: min(${data.noticeWidth}px,calc(100% - 30px)) !important;
+    --el-notification-width: min(${data.noticeWidth}px,calc(100vw - 32px)) !important;
   }
   `;
 
@@ -75,7 +77,8 @@ function showNotice(data) {
     type: data.noticeType === 'none' ? '' : data.noticeType,
     duration: data.noticeDuration,
     position: data.noticePosition,
-    offset: data.noticeOffset,
+    offset: Math.max(data.noticeOffset||0, 76),
+    onClose: () => localStorage.setItem('mail-notice-dismissed', noticeKey),
     dangerouslyUseHTMLString: true,
     customClass: 'custom-notice'
   })
