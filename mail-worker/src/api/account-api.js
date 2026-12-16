@@ -32,3 +32,8 @@ app.put('/account/setAllReceive', async (c) => {
 	await accountService.setAllReceive(c, await c.req.json(), userContext.getUserId(c));
 	return c.json(result.ok());
 });
+
+app.put('/account/setRemark', async (c)=>{ await accountService.setRemark(c, await c.req.json(), userContext.getUserId(c)); return c.json(result.ok()); });
+app.get('/account/exportData', async (c)=> c.json(result.ok(await accountService.exportData(c, userContext.getUserId(c)))));
+app.get('/account/inactive', async (c)=> c.json(result.ok(await accountService.inactive(c, c.req.query(), userContext.getUserId(c)))));
+app.post('/account/batchDelete', async (c)=> c.json(result.ok(await accountService.batchDelete(c, await c.req.json(), userContext.getUserId(c)))));
