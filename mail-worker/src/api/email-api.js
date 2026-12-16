@@ -34,3 +34,6 @@ app.put('/email/read', async (c) => {
 	return c.json(result.ok());
 })
 
+
+app.get('/email/search', async (c)=> c.json(result.ok(await emailService.search(c,c.req.query(),userContext.getUserId(c)))));
+app.get('/email/notifyState', async (c)=> c.json(result.ok(await emailService.notifyState(c,userContext.getUserId(c)))));
