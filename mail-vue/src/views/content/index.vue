@@ -33,6 +33,7 @@
             <el-alert v-if="email.status === 4" :closable="false" :title="$t('complained')" class="email-msg" type="warning" show-icon />
             <el-alert v-if="email.status === 5" :closable="false" :title="$t('delayed')" class="email-msg" type="warning" show-icon />
           </div>
+          <div v-if="extractCode(email)" class="code-bar" @click="copyCode"><span>验证码 <b>{{extractCode(email)}}</b></span><span class="code-copy">一键复制</span></div>
           <el-scrollbar class="htm-scrollbar" :class="email.attList.length === 0 ? 'bottom-distance' : ''">
             <ShadowHtml class="shadow-html" :html="formatImage(email.content)" v-if="email.content" />
             <pre v-else class="email-text" >{{email.text}}</pre>
@@ -91,6 +92,8 @@ import {allEmailDelete} from "@/request/all-email.js";
 import {useUiStore} from "@/store/ui.js";
 import {useI18n} from "vue-i18n";
 import {EmailUnreadEnum} from "@/enums/email-enum.js";
+import {extractCode,copyText} from "@/utils/code-utils.js";
+async function copyCode(){ await copyText(extractCode(email)); ElMessage({message:'验证码已复制',type:'success',plain:true}) }
 
 const uiStore = useUiStore();
 const settingStore = useSettingStore();
@@ -420,4 +423,5 @@ const handleDelete = () => {
 }
 
 
+.code-bar{display:flex;justify-content:space-between;align-items:center;background:#e7f0ed;border:1px solid #185a56;color:#12312c;border-radius:6px;padding:10px 14px;margin:10px 0;min-height:44px;cursor:pointer}.code-bar b{font-size:19px;letter-spacing:1px}.code-copy{color:#185a56;font-weight:700}
 </style>
