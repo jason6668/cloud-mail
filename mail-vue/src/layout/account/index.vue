@@ -3,14 +3,17 @@
     <div class="head-opt">
       <Icon v-perm="'account:add'" class="icon add" icon="ion:add-outline" width="23" height="23" @click="add"/>
       <Icon class="icon refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
+      <el-button size="small" class="tool-btn" @click="exportAccounts('txt')">导出</el-button>
+      <el-button size="small" class="tool-btn" @click="openCleanup">清理</el-button>
     </div>
+    <div class="group-filter"><el-select v-model="groupFilter" clearable placeholder="全部分组" size="small" style="width:100%"><el-option v-for="g in groups" :key="g" :label="g" :value="g"/></el-select></div>
     <el-scrollbar class="scrollbar" ref="scrollbarRef">
       <div v-infinite-scroll="getAccountList" :infinite-scroll-distance="600" :infinite-scroll-immediate="false">
-        <el-card class="item" :class="itemBg(item.accountId)" v-for="item in accounts" :key="item.accountId"
+        <el-card class="item" :class="itemBg(item.accountId)" v-for="item in filteredAccounts" :key="item.accountId"
                  @click="changeAccount(item)">
           <div class="account-row">
             <div class="avatar">{{ (item.email || '?').charAt(0).toUpperCase() }}</div>
-            <div class="account">{{ item.email }}</div>
+            <div class="account">{{ item.email }}<div v-if="item.remark||item.groupName" class="remark-line">{{ [item.groupName,item.remark].filter(Boolean).join(' · ') }}</div></div>
           </div>
           <div class="opt">
             <div class="send-email" @click.stop>
@@ -127,6 +130,8 @@
       <div v-if="batchResult.length" style="margin-top:12px">
         <el-input type="textarea" :rows="Math.min(batchResult.length,8)" readonly :model-value="batchResult.join('\n')"/>
         <el-button style="margin-top:8px" @click="copyBatch">复制全部邮箱</el-button>
+        <el-button style="margin-top:8px" @click="downloadList(batchResult,'txt')">导出txt</el-button>
+        <el-button style="margin-top:8px" @click="downloadList(batchResult,'csv')">导出csv</el-button>
         <span v-if="batchSkipped.length" style="margin-left:8px;font-size:12px;color:#909399">跳过已存在 {{ batchSkipped.length }} 个，编号自动顺延</span>
       </div>
       <div
@@ -138,6 +143,18 @@
       >
         <span style="font-size: 12px;color: #F56C6C" v-if="botJsError">{{ $t('verifyModuleFailed') }}</span>
       </div>
+    </el-dialog>
+    <el-dialog v-model="remarkShow" title="备注/分组" append-to-body align-center width="420px" class="add-account-dialog">
+      <label class="field-label">分组（如 注册用）</label><el-input v-model="remarkForm.groupName" maxlength="30"/>
+      <label class="field-label" style="margin-top:12px">备注</label><el-input v-model="remarkForm.remark" maxlength="60"/>
+      <el-button class="btn" type="primary" @click="saveRemark">保存</el-button>
+    </el-dialog>
+    <el-dialog v-model="cleanupShow" title="清理没用邮箱" append-to-body align-center width="560px" class="add-account-dialog">
+      <div class="cleanup-head"><span>多久没收信算没用</span><el-input-number v-model="cleanupDays" :min="1" :max="3650" controls-position="right"/><span>天</span><el-button @click="loadInactive" :loading="cleanupLoading">查找</el-button></div>
+      <p class="batch-tip">只列出来给你勾选，绝不自动删；主邮箱不在名单里。</p>
+      <div class="cleanup-list"><label v-for="r in inactiveList" :key="r.accountId" class="cleanup-row"><el-checkbox v-model="r.checked"/><span class="cleanup-email">{{r.email}}</span><span class="cleanup-meta">{{r.mailCount?('上次 '+r.lastTime):'从未收信'}}</span></label>
+      <el-empty v-if="!inactiveList.length" description="没有符合的邮箱" :image-size="60"/></div>
+      <el-button class="btn" type="danger" :disabled="!inactiveList.some(r=>r.checked)" @click="doCleanup">删除勾选的 {{inactiveList.filter(r=>r.checked).length}} 个</el-button>
     </el-dialog>
     <el-dialog v-model="setNameShow" :title="$t('changeUserName')" append-to-body align-center width="420px" class="add-account-dialog">
       <div class="container">
@@ -152,8 +169,8 @@
 </template>
 <script setup>
 import {Icon} from "@iconify/vue";
-import {nextTick, reactive, ref, watch} from "vue";
-import {accountList, accountAdd, accountDelete, accountSetName, accountSetAllReceive, accountBatchAdd} from "@/request/account.js";
+import {nextTick, reactive, ref, watch, computed} from "vue";
+import {accountList, accountAdd, accountDelete, accountSetName, accountSetAllReceive, accountBatchAdd, accountSetRemark, accountExportData, accountInactive, accountBatchDelete} from "@/request/account.js";
 import {sleep} from "@/utils/time-utils.js"
 import {isEmail} from "@/utils/verify-utils.js";
 import {useSettingStore} from "@/store/setting.js";
@@ -163,6 +180,7 @@ import {useUserStore} from "@/store/user.js";
 import {hasPerm} from "@/perm/perm.js"
 import {useI18n} from "vue-i18n";
 import {AccountAllReceiveEnum} from "@/enums/account-enum.js";
+import {download} from "@/utils/code-utils.js";
 
 const {t} = useI18n();
 const userStore = useUserStore();
@@ -206,7 +224,18 @@ async function submitBatch() {
     getAccountList(true)
   } finally { batchLoading.value = false }
 }
-async function copyBatch() { await navigator.clipboard.writeText(batchResult.value.join('\n')) }
+async function copyBatch() { await navigator.clipboard.writeText(batchResult.value.join('\n')); ElMessage({message:'已复制',type:'success',plain:true}) }
+const groupFilter=ref(''); const groups=computed(()=>[...new Set(accounts.map(a=>a.groupName).filter(Boolean))])
+const filteredAccounts=computed(()=>groupFilter.value?accounts.filter(a=>a.groupName===groupFilter.value):accounts)
+function downloadList(list,fmt){ if(fmt==='csv') download('mailboxes.csv','email\n'+list.join('\n'),'text/csv'); else download('mailboxes.txt',list.join('\n')) }
+async function exportAccounts(fmt){ const list=await accountExportData(); if(fmt==='csv') download('mailboxes.csv','email,group,remark\n'+list.map(a=>[a.email,a.groupName||'',a.remark||''].join(',')).join('\n'),'text/csv'); else download('mailboxes.txt',list.map(a=>a.email).join('\n')); ElMessage({message:'已导出 '+list.length+' 个邮箱',type:'success',plain:true}) }
+const remarkShow=ref(false); const remarkForm=reactive({accountId:0,remark:'',groupName:''})
+function openRemark(item){ Object.assign(remarkForm,{accountId:item.accountId,remark:item.remark||'',groupName:item.groupName||''}); remarkShow.value=true }
+async function saveRemark(){ await accountSetRemark(remarkForm.accountId,remarkForm.remark,remarkForm.groupName); const a=accounts.find(x=>x.accountId===remarkForm.accountId); if(a){a.remark=remarkForm.remark;a.groupName=remarkForm.groupName} remarkShow.value=false; ElMessage({message:'已保存',type:'success',plain:true}) }
+const cleanupShow=ref(false); const cleanupDays=ref(90); const cleanupLoading=ref(false); const inactiveList=ref([])
+async function loadInactive(){ cleanupLoading.value=true; try{ inactiveList.value=(await accountInactive(cleanupDays.value)).map(r=>({...r,checked:false})) } finally{cleanupLoading.value=false} }
+function openCleanup(){ cleanupShow.value=true; loadInactive() }
+function doCleanup(){ const sel=inactiveList.value.filter(r=>r.checked); ElMessageBox.confirm('确定删除这 '+sel.length+' 个邮箱？删后收不到信，谨慎。','二次确认',{confirmButtonText:'确定删除',cancelButtonText:'取消',type:'warning'}).then(async()=>{ const r=await accountBatchDelete(sel.map(x=>x.accountId)); ElMessage({message:'已删除 '+(r.deleted??sel.length)+' 个',type:'success',plain:true}); cleanupShow.value=false; refresh() }) }
 let skeletonRows = 10
 const queryParams = {
   accountId: 0,
@@ -557,7 +586,10 @@ path[fill="#ffdda1"] {
     }
   }
 
-  .scrollbar {
+  .tool-btn{min-height:36px}.group-filter{padding:8px 12px 0}.remark-line{font-size:12px;color:#5f716c;font-weight:400;margin-top:2px;white-space:normal}
+.cleanup-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cleanup-list{max-height:46vh;overflow:auto;margin:10px 0}.cleanup-row{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid #e3ebe8;min-height:44px;cursor:pointer}.cleanup-email{flex:1;word-break:break-all}.cleanup-meta{font-size:12px;color:#5f716c;white-space:nowrap}
+@media (max-width:767px){.tool-btn{min-height:40px}.head-opt{flex-wrap:wrap;height:auto;padding:8px}}
+.scrollbar {
     width: 100%;
     height: calc(100% - 52px);
     overflow: auto;
