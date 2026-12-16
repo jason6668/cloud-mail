@@ -10,5 +10,7 @@ export const account = sqliteTable('account', {
 	userId: integer('user_id').notNull(),
 	allReceive: integer('all_receive').default(0).notNull(),
 	isDel: integer('is_del').default(0).notNull(),
+	remark: text('remark').default('').notNull(),
+	groupName: text('group_name').default('').notNull(),
 });
 export default account
