@@ -23,4 +23,5 @@ export function emailSend(form,progress) {
         },
         noMsg: true
     })
-}
+}export function emailSearch(q){return http.get('/email/search',{params:{q}})}
+export function emailNotifyState(){return http.get('/email/notifyState',{noMsg:true})}
