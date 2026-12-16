@@ -22,6 +22,8 @@ import domainUtils from '../utils/domain-uitls';
 import account from "../entity/account";
 
 const emailService = {
+	async search(c,params,userId){ const q=String(params.q||'').trim().slice(0,80); if(!q) return []; const like='%'+q.replace(/[%_]/g,'')+'%'; const rows=await c.env.db.prepare(`SELECT e.*,a.email accountEmail FROM email e LEFT JOIN account a ON a.account_id=e.account_id WHERE e.user_id=? AND e.is_del=0 AND (e.send_email LIKE ? OR e.name LIKE ? OR e.subject LIKE ? OR e.text LIKE ?) ORDER BY e.email_id DESC LIMIT 50`).bind(userId,like,like,like,like).all(); return (rows.results||[]).map(r=>({emailId:r.email_id,sendEmail:r.send_email,name:r.name,accountId:r.account_id,subject:r.subject,text:r.text,content:r.content,recipient:r.recipient,toEmail:r.to_email,type:r.type,status:r.status,unread:r.unread,createTime:r.create_time,accountEmail:r.accountEmail,attList:[]})); },
+	async notifyState(c,userId){ const r=await c.env.db.prepare(`SELECT COALESCE(SUM(unread),0) unread,COALESCE(MAX(email_id),0) latestId FROM email WHERE user_id=? AND is_del=0 AND type=0`).bind(userId).first(); return r||{unread:0,latestId:0}; },
 
 	async list(c, params, userId) {
 
