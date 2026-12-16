@@ -87,7 +87,6 @@
                   <span class="phone-time">{{ fromNow(item.createTime) }}</span>
                 </div>
                 <div>
-                  <div v-if="extractCode(item)" class="code-bar" @click.stop="copyCode(item)"><span>验证码 <b>{{extractCode(item)}}</b></span><span class="code-copy">复制</span></div>
                   <div class="email-text">
                     <span class="email-subject" :style="(item.unread === EmailUnreadEnum.UNREAD && showUnread)  ? 'font-weight: bold' : ''">
                       <div class="unread" v-if="!isMobile && (item.unread === EmailUnreadEnum.UNREAD && showUnread) "/>
@@ -97,6 +96,7 @@
                     </span>
                     <span class="email-content">{{ htmlToText(item) || '\u200B' }}</span>
                   </div>
+                  <div v-if="extractCode(item)" class="code-bar" @click.stop="copyCode(item)"><span>验证码 <b>{{extractCode(item)}}</b></span><span class="code-copy">复制</span></div>
                   <div class="user-info" v-if="showUserInfo">
                     <div class="user">
                       <span>
@@ -655,7 +655,7 @@ function loadData() {
 
 :deep(.email-row) {
   display: flex;
-  margin: 8px 14px; padding: 14px 8px;
+  margin: 0 12px; padding: 10px 10px 10px 2px; box-sizing: border-box; max-width: calc(100% - 24px);
   background:rgba(255,255,255,.78); border-bottom:1px solid rgba(24,90,86,.10); border-radius:0;
   box-shadow:0 1px 2px rgba(18,49,44,.04),0 10px 24px -18px rgba(18,49,44,.4);
   justify-content: space-between;
@@ -702,8 +702,9 @@ function loadData() {
 
   .checkbox {
     display: flex;
-    padding-left: 15px;
-    padding-right: 20px;
+    flex: 0 0 auto;
+    padding-left: 10px;
+    padding-right: 8px;
     justify-content: center;
   }
 
@@ -728,9 +729,11 @@ function loadData() {
   }
 
   .title {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     display: grid;
-    grid-template-columns: 240px 1fr;
+    grid-template-columns: minmax(140px,220px) minmax(0,1fr);
+    > * { min-width: 0; }
     @media (max-width: 1366px) {
       padding-right: 15px;
     }
@@ -820,6 +823,7 @@ function loadData() {
     }
 
     .email-text {
+      min-width: 0;
       display: grid;
       grid-template-columns: auto 1fr;
       @media (max-width: 1366px) {
@@ -873,7 +877,7 @@ function loadData() {
     box-shadow:0 14px 28px -18px rgba(15,118,110,.45);
     z-index: 0;
   }
-  @media (max-width:767px){ margin:8px 10px; padding:14px 4px; }
+  @media (max-width:767px){ margin:0 8px; max-width:calc(100% - 16px); padding:10px 6px 10px 0; } .code-bar{min-height:40px}
 
   /*&[data-checked="true"] {
     background-color: #c2dbff;
@@ -982,5 +986,5 @@ ul {
   margin: 0;
 }
 
-.code-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#e7f0ed;border:1px solid #185a56;color:#12312c;border-radius:6px;padding:8px 12px;margin:6px 0;min-height:40px;cursor:pointer;font-size:14px}.code-bar b{font-size:17px;letter-spacing:1px}.code-copy{color:#185a56;font-weight:700;white-space:nowrap}
+.code-bar{display:inline-flex;align-items:center;gap:12px;max-width:100%;box-sizing:border-box;background:#e7f0ed;border:1px solid #185a56;color:#12312c;border-radius:6px;padding:5px 12px;margin-top:6px;min-height:36px;cursor:pointer;font-size:13px}.code-bar b{font-size:17px;letter-spacing:1px}.code-copy{color:#185a56;font-weight:700;white-space:nowrap}
 </style>
