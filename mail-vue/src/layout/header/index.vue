@@ -9,7 +9,11 @@
         <Icon icon="material-symbols:edit-outline-sharp" width="20" height="20"/><span class="writer-text">写信</span>
       </div>
     </div>
+    <div class="search-box"><el-input v-model="searchQ" placeholder="搜发件人/主题/内容" clearable @keyup.enter="doSearch"><template #append><el-button @click="doSearch">搜索</el-button></template></el-input></div>
     <div class="toolbar">
+      <div class="icon-item bell" @click="toggleSound" :title="soundOn?'提醒声音开，点击关':'提醒声音关，点击开'">
+        <el-badge :value="unreadCount" :hidden="!unreadCount" :max="99"><Icon :icon="soundOn?'mdi:bell-ring-outline':'mdi:bell-outline'" width="22" height="22"/></el-badge>
+      </div>
       <div v-if="uiStore.dark" class="sun-icon icon-item" @click="openDark($event)">
         <Icon icon="mingcute:sun-fill"/>
       </div>
@@ -70,6 +74,16 @@
       </el-dropdown>
     </div>
   </div>
+  <el-dialog v-model="searchShow" title="搜索结果" append-to-body align-center width="620px" class="add-account-dialog">
+    <div class="search-list">
+      <div v-for="r in searchResults" :key="r.emailId" class="search-row" @click="openResult(r)">
+        <div class="search-subj">{{r.subject||'(无主题)'}}</div>
+        <div class="search-meta">{{r.name||r.sendEmail}} · 收件 {{r.accountEmail||r.toEmail}} · {{r.createTime}}</div>
+        <div class="search-snip">{{(r.text||'').slice(0,90)}}</div>
+      </div>
+      <el-empty v-if="!searchResults.length" description="没搜到" :image-size="60"/>
+    </div>
+  </el-dialog>
 </template>
 
 <script setup>
@@ -80,7 +94,9 @@ import {Icon} from "@iconify/vue";
 import {useUiStore} from "@/store/ui.js";
 import {useUserStore} from "@/store/user.js";
 import {useRoute} from "vue-router";
-import {computed, ref} from "vue";
+import {computed, ref, onMounted, onUnmounted} from "vue";
+import {emailSearch,emailNotifyState} from "@/request/email.js";
+import {useEmailStore} from "@/store/email.js";
 import {useSettingStore} from "@/store/setting.js";
 import {hasPerm} from "@/perm/perm.js"
 import {useI18n} from "vue-i18n";
@@ -92,6 +108,14 @@ const settingStore = useSettingStore();
 const userStore = useUserStore();
 const uiStore = useUiStore();
 const logoutLoading = ref(false)
+const emailStore=useEmailStore(); const searchQ=ref(''); const searchShow=ref(false); const searchResults=ref([])
+async function doSearch(){ if(!searchQ.value.trim())return; searchResults.value=await emailSearch(searchQ.value.trim()); searchShow.value=true }
+function openResult(r){ emailStore.contentData.email=r; emailStore.contentData.showStar=false; emailStore.contentData.showReply=false; emailStore.contentData.showUnread=true; searchShow.value=false; router.push({name:'content'}) }
+const unreadCount=ref(0); const soundOn=ref(localStorage.getItem('mail-sound')==='1'); let lastLatest=0; let pollTimer=null
+function toggleSound(){ soundOn.value=!soundOn.value; localStorage.setItem('mail-sound',soundOn.value?'1':'0'); ElMessage({message:soundOn.value?'新邮件提醒声音已开':'声音已关，仍有角标提示',type:'success',plain:true}) }
+function beep(){ try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); o.frequency.value=880; o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.18) }catch(e){} }
+async function poll(){ try{ const st=await emailNotifyState(); unreadCount.value=st.unread||0; if(lastLatest && st.latestId>lastLatest){ ElMessage({message:'有新邮件到了',type:'success',plain:true}); if(soundOn.value) beep(); emailStore.emailScroll?.refreshList?.() } lastLatest=Math.max(lastLatest,st.latestId||0) }catch(e){} }
+onMounted(()=>{ poll(); pollTimer=setInterval(poll,30000) }); onUnmounted(()=>clearInterval(pollTimer))
 const userInfoShow = ref(false)
 const userinfoRef = ref({})
 
@@ -251,6 +275,8 @@ function formatName(email) {
 .detail-dropdown {
   color: var(--el-text-color-primary) !important;
 }
+.search-box{flex:1;max-width:420px;margin:0 12px}.search-list{max-height:60vh;overflow:auto}.search-row{padding:12px 6px;border-bottom:1px solid #e3ebe8;cursor:pointer;min-height:44px}.search-row:hover{background:#f4f8f6}.search-subj{font-weight:700;color:#12312c}.search-meta{font-size:12px;color:#5f716c;margin:3px 0}.search-snip{font-size:13px;color:#44554f}.bell{display:flex;align-items:center;min-width:40px;min-height:40px;justify-content:center;cursor:pointer}
+@media (max-width:767px){.search-box{max-width:none;margin:0 6px}.search-box .el-input__inner{font-size:14px}}
 </style>
 <style lang="scss" scoped>
 
