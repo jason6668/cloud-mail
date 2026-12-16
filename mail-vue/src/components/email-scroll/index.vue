@@ -987,4 +987,16 @@ ul {
 }
 
 .code-bar{display:inline-flex;align-items:center;gap:12px;max-width:100%;box-sizing:border-box;background:#e7f0ed;border:1px solid #185a56;color:#12312c;border-radius:6px;padding:5px 12px;margin-top:6px;min-height:36px;cursor:pointer;font-size:13px}.code-bar b{font-size:17px;letter-spacing:1px}.code-copy{color:#185a56;font-weight:700;white-space:nowrap}
+
+@media (max-width:767px){
+  .header-actions{padding:8px 16px;gap:10px}
+  :deep(.email-row){margin:0;padding:10px 16px;max-width:100%;align-items:flex-start}
+  :deep(.email-row) .checkbox,:deep(.email-row) .all-email-checkbox{padding:2px 8px 0 0;flex:0 0 auto}
+  :deep(.email-row) .title{padding-right:0;gap:2px}
+  :deep(.email-row) .email-sender{font-size:15px;line-height:1.35}
+  :deep(.email-row) .email-text .email-subject{font-size:14px;line-height:1.4}
+  :deep(.email-row) .email-text .email-content{font-size:13px;line-height:1.4;margin-top:1px}
+  .code-bar{min-height:40px;font-size:13px;padding:6px 12px}
+  .code-bar b{font-size:16px}
+}
 </style>
