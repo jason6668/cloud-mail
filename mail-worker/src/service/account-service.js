@@ -13,7 +13,13 @@ import roleService from './role-service';
 import { t } from '../i18n/i18n';
 import verifyRecordService from './verify-record-service';
 
+let colsEnsured=false;
 const accountService = {
+	async ensureCols(c){ if(colsEnsured) return; for(const sql of ["ALTER TABLE account ADD COLUMN remark TEXT NOT NULL DEFAULT ''","ALTER TABLE account ADD COLUMN group_name TEXT NOT NULL DEFAULT ''"]){ try{ await c.env.db.prepare(sql).run(); }catch(e){} } colsEnsured=true; },
+	async setRemark(c,params,userId){ await this.ensureCols(c); const {accountId,remark,groupName}=params||{}; await orm(c).update(account).set({remark:String(remark||'').slice(0,60),groupName:String(groupName||'').slice(0,30)}).where(and(eq(account.userId,userId),eq(account.accountId,Number(accountId)))).run(); },
+	async exportData(c,userId){ await this.ensureCols(c); return orm(c).select().from(account).where(and(eq(account.userId,userId),eq(account.isDel,isDel.NORMAL))).orderBy(asc(account.accountId)).all(); },
+	async inactive(c,params,userId){ await this.ensureCols(c); const user=await userService.selectById(c,userId); if(!user||user.email!==c.env.admin) throw new BizError('只有管理员可以清理邮箱',403); const days=Math.min(3650,Math.max(1,Number(params.days)||90)); const rows=await c.env.db.prepare(`SELECT a.account_id accountId,a.email,a.remark,a.group_name groupName,a.create_time createTime,COUNT(e.email_id) mailCount,MAX(e.create_time) lastTime FROM account a LEFT JOIN email e ON e.account_id=a.account_id AND e.is_del=0 AND e.type=0 WHERE a.user_id=? AND a.is_del=0 AND a.email<>? GROUP BY a.account_id HAVING lastTime IS NULL OR lastTime < datetime('now',?) ORDER BY lastTime ASC`).bind(userId,c.env.admin,'-'+days+' days').all(); return rows.results||[]; },
+	async batchDelete(c,params,userId){ const user=await userService.selectById(c,userId); if(!user||user.email!==c.env.admin) throw new BizError('只有管理员可以批量删除',403); const ids=(params.accountIds||[]).map(Number).filter(Boolean).slice(0,200); if(!ids.length) return {deleted:0}; const rows=await orm(c).select().from(account).where(and(eq(account.userId,userId),inArray(account.accountId,ids))).all(); const safe=rows.filter(r=>r.email!==c.env.admin&&r.email!==user.email).map(r=>r.accountId); if(safe.length) await orm(c).update(account).set({isDel:isDel.DELETE}).where(and(eq(account.userId,userId),inArray(account.accountId,safe))).run(); return {deleted:safe.length}; },
 
 	async add(c, params, userId) {
 
@@ -132,7 +138,7 @@ const accountService = {
 		return orm(c).select().from(account).where(sql`${account.email} COLLATE NOCASE = ${email}`).get();
 	},
 
-	list(c, params, userId) {
+	async list(c, params, userId) { await this.ensureCols(c);
 
 		let { accountId, size } = params;
 
