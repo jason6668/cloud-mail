@@ -87,6 +87,7 @@
                   <span class="phone-time">{{ fromNow(item.createTime) }}</span>
                 </div>
                 <div>
+                  <div v-if="extractCode(item)" class="code-bar" @click.stop="copyCode(item)"><span>验证码 <b>{{extractCode(item)}}</b></span><span class="code-copy">复制</span></div>
                   <div class="email-text">
                     <span class="email-subject" :style="(item.unread === EmailUnreadEnum.UNREAD && showUnread)  ? 'font-weight: bold' : ''">
                       <div class="unread" v-if="!isMobile && (item.unread === EmailUnreadEnum.UNREAD && showUnread) "/>
@@ -167,6 +168,7 @@ import Loading from "@/components/loading/index.vue";
 import {Icon} from "@iconify/vue";
 import skeletonBlock from "@/components/email-scroll/skeleton/index.vue"
 import {computed, onActivated, reactive, ref, watch} from "vue";
+import {extractCode,copyText} from '@/utils/code-utils.js';
 import {onBeforeRouteLeave} from "vue-router";
 import {useEmailStore} from "@/store/email.js";
 import {useUiStore} from "@/store/ui.js";
@@ -495,6 +497,7 @@ function updateCheckStatus() {
   isIndeterminate.value = checkedCount > 0 && checkedCount < emailList.length;
 }
 
+async function copyCode(item){ await copyText(extractCode(item)); ElMessage({message:'验证码已复制',type:'success',plain:true}) }
 function jumpDetails(email) {
   const sel = window.getSelection();
   if (sel && !sel.isCollapsed) return;
@@ -979,4 +982,5 @@ ul {
   margin: 0;
 }
 
+.code-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#e7f0ed;border:1px solid #185a56;color:#12312c;border-radius:6px;padding:8px 12px;margin:6px 0;min-height:40px;cursor:pointer;font-size:14px}.code-bar b{font-size:17px;letter-spacing:1px}.code-copy{color:#185a56;font-weight:700;white-space:nowrap}
 </style>
