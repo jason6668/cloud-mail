@@ -307,3 +307,12 @@ html,body{background-color:#e2efec!important;
 .add-account-dialog{background:#fff!important;backdrop-filter:none;box-shadow:0 16px 40px -12px rgba(18,49,44,.28)!important}
 .el-overlay{backdrop-filter:none;background:rgba(24,45,42,.42)!important}
 .el-card{box-shadow:none!important;border-radius:8px!important}
+
+/* ===== 2026-12-16 六功能+移动端：单栏/抽屉/按钮≥40/弹窗留边 ===== */
+@media(max-width:767px){
+ .el-button,.el-input__wrapper,.el-select__wrapper{min-height:40px}
+ .add-account-dialog{width:calc(100vw - 24px)!important;max-height:92vh;overflow:auto}
+ .el-dialog{width:calc(100vw - 24px)!important;max-height:92vh;overflow:auto}
+ .header .breadcrumb-item{display:none}
+ .writer-text{display:none}
+}
