@@ -24,3 +24,7 @@ export function accountSetAllReceive(accountId) {
 export function accountBatchAdd(prefix,count,domain) {
     return http.post('/account/batchAdd', {prefix,count,domain})
 }
+export function accountSetRemark(accountId,remark,groupName){return http.put('/account/setRemark',{accountId,remark,groupName})}
+export function accountExportData(){return http.get('/account/exportData')}
+export function accountInactive(days){return http.get('/account/inactive',{params:{days}})}
+export function accountBatchDelete(accountIds){return http.post('/account/batchDelete',{accountIds})}
