@@ -562,7 +562,7 @@ path[fill="#ffdda1"] {
   .head-opt {
     display: flex;
     align-items: center; gap:8px;
-    height: 52px; padding:0 14px;
+    height: 52px; padding:0 12px; flex-wrap:nowrap; box-sizing:border-box;
     box-shadow: var(--header-actions-border);
     padding-left: 10px;
     padding-right: 10px;
@@ -586,15 +586,15 @@ path[fill="#ffdda1"] {
     }
   }
 
-  .tool-btn{min-height:36px}.group-filter{padding:8px 12px 0}.remark-line{font-size:12px;color:#5f716c;font-weight:400;margin-top:2px;white-space:normal}
+  .tool-btn{min-height:36px;flex:0 0 auto;margin-left:0}.group-filter{padding:8px 12px 0}.remark-line{font-size:12px;color:#5f716c;font-weight:400;margin-top:2px;white-space:normal}
 .cleanup-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cleanup-list{max-height:46vh;overflow:auto;margin:10px 0}.cleanup-row{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid #e3ebe8;min-height:44px;cursor:pointer}.cleanup-email{flex:1;word-break:break-all}.cleanup-meta{font-size:12px;color:#5f716c;white-space:nowrap}
 @media (max-width:767px){.tool-btn{min-height:40px}.head-opt{flex-wrap:wrap;height:auto;padding:8px}}
 .scrollbar {
     width: 100%;
-    height: calc(100% - 52px);
+    height: calc(100% - 96px);
     overflow: auto;
     @media (max-width: 767px) {
-      height: calc(100% - 98px);
+      height: calc(100% - 96px);
     }
 
     .empty {
@@ -622,7 +622,7 @@ path[fill="#ffdda1"] {
     background: #ffffff;
     border: 1px solid rgba(15,118,110,.10);
     border-radius: 8px;
-    padding: 14px;
+    padding: 12px;
     margin-bottom: 10px;
     margin-left: 12px;
     margin-right: 12px;
