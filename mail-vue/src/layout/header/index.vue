@@ -275,8 +275,10 @@ function formatName(email) {
 .detail-dropdown {
   color: var(--el-text-color-primary) !important;
 }
-.search-box{flex:1;max-width:420px;margin:0 12px}.search-list{max-height:60vh;overflow:auto}.search-row{padding:12px 6px;border-bottom:1px solid #e3ebe8;cursor:pointer;min-height:44px}.search-row:hover{background:#f4f8f6}.search-subj{font-weight:700;color:#12312c}.search-meta{font-size:12px;color:#5f716c;margin:3px 0}.search-snip{font-size:13px;color:#44554f}.bell{display:flex;align-items:center;min-width:40px;min-height:40px;justify-content:center;cursor:pointer}
-@media (max-width:767px){.search-box{max-width:none;margin:0 6px}.search-box .el-input__inner{font-size:14px}}
+.search-box{flex:1 1 auto;min-width:0;max-width:420px;margin:0 4px}.search-list{max-height:60vh;overflow:auto}.search-row{padding:12px 6px;border-bottom:1px solid #e3ebe8;cursor:pointer;min-height:44px}.search-row:hover{background:#f4f8f6}.search-subj{font-weight:700;color:#12312c}.search-meta{font-size:12px;color:#5f716c;margin:3px 0}.search-snip{font-size:13px;color:#44554f}.bell{display:flex;align-items:center;min-width:40px;min-height:40px;justify-content:center;cursor:pointer}
+@media (max-width:1100px){.toolbar .notice{display:none}}
+@media (max-width:900px){.breadcrumb-item{display:none}.writer-text{display:none}.header .writer{padding:0 14px}}
+@media (max-width:767px){.search-box{max-width:none;margin:0 2px}.search-box .el-input__inner{font-size:14px}.toolbar .dark-icon,.toolbar .sun-icon{display:none}.header{gap:6px;padding-right:8px}}
 </style>
 <style lang="scss" scoped>
 
@@ -374,16 +376,15 @@ function formatName(email) {
 
 
 .header {
-  text-align: right;
   font-size: 12px;
-  display: grid;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
   height: 100%;
   gap: 10px;
-  grid-template-columns: auto auto 1fr;
-}
-
-.header.not-send {
-  grid-template-columns: auto 1fr;
+  padding: 0 12px 0 4px;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 .writer-box {
@@ -391,7 +392,7 @@ function formatName(email) {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-left: 5px;
+  flex: 0 0 auto;
 
   .writer {
     height: 40px; padding: 0 20px; gap:6px;
@@ -413,6 +414,7 @@ function formatName(email) {
 }
 
 .header-btn {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   height: 100%;
@@ -430,8 +432,10 @@ function formatName(email) {
 
 .toolbar {
   display: flex;
-  justify-content: end;
-  gap: 15px;
+  justify-content: flex-end;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
   @media (max-width: 767px) {
     gap: 10px;
   }
