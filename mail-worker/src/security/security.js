@@ -107,6 +107,52 @@ app.use('*', async (c, next) => {
 	}
 
 
+	const mcpToken = c.req.header('X-MCP-Service-Token');
+
+	if (mcpToken) {
+		const mcpPaths = [
+			'/account/list',
+			'/account/exportData',
+			'/account/batchAdd',
+			'/account/batchDelete',
+			'/account/delete',
+			'/email/stats',
+			'/analysis/echarts'
+		];
+
+		if (!mcpPaths.includes(path)) {
+			throw new BizError(t('unauthorized'), 403);
+		}
+
+		const storedHash = await c.env.kv.get('mcp_service_token_hash');
+
+		if (!storedHash) {
+			throw new BizError(t('authExpired'), 401);
+		}
+
+		const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(mcpToken));
+		const tokenHash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+
+		let diff = tokenHash.length ^ storedHash.length;
+		const compareLength = Math.max(tokenHash.length, storedHash.length);
+		for (let i = 0; i < compareLength; i++) {
+			diff |= (tokenHash.charCodeAt(i) || 0) ^ (storedHash.charCodeAt(i) || 0);
+		}
+
+		if (diff !== 0) {
+			throw new BizError(t('authExpired'), 401);
+		}
+
+		const adminRow = await userService.selectByEmail(c, c.env.admin);
+
+		if (!adminRow) {
+			throw new BizError(t('authExpired'), 401);
+		}
+
+		c.set('user', adminRow);
+		return await next();
+	}
+
 	const jwt = c.req.header(constant.TOKEN_HEADER);
 
 	const result = await jwtUtils.verifyToken(c, jwt);
