@@ -25,3 +25,8 @@ export function emailSend(form,progress) {
     })
 }export function emailSearch(q){return http.get('/email/search',{params:{q}})}
 export function emailNotifyState(){return http.get('/email/notifyState',{noMsg:true})}
+export function emailPrefs(){return http.get('/email/prefs')}
+export function emailSavePrefs(d){return http.put('/email/prefs',d)}
+export function emailStats(){return http.get('/email/stats')}
+export function emailBatchReadState(emailIds,unread){return http.put('/email/batchReadState',{emailIds,unread})}
+export function emailExportEml(emailId){return http.get('/email/exportEml',{params:{emailId}})}
