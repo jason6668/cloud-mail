@@ -105,6 +105,16 @@ export async function email(message, env, ctx) {
 		}
 
 
+
+		if (account) {
+			try {
+				const prefs = await emailService.prefs({env}, account.userId);
+				const from = (email.from.address||'').toLowerCase();
+				const match = list => list.some(x => x===from || x===emailUtils.getDomain(from));
+				if (match(prefs.blockList) && !match(prefs.allowList)) { message.setReject('Sender blocked'); return; }
+			} catch(e) { console.error('prefs check', e); }
+		}
+
 		if (!email.to) {
 			email.to = [{ address: message.to, name: emailUtils.getName(message.to)}]
 		}
@@ -162,6 +172,26 @@ export async function email(message, env, ctx) {
 
 		emailRow = await emailService.completeReceive({ env }, account ? emailConst.status.RECEIVE : emailConst.status.NOONE, emailRow.emailId);
 
+
+
+		if (account) {
+			try {
+				const prefs = await emailService.prefs({env}, account.userId);
+				const from = (email.from.address||'').toLowerCase();
+				if (prefs.autoReply?.enabled && prefs.autoReply.text && from && emailUtils.getDomain(from)!==emailUtils.getDomain(message.to)) {
+					const coolKey='autoreply:'+account.userId+':'+from;
+					if (!(await env.kv.get(coolKey))) {
+						const { resendTokens } = await settingService.query({env});
+						const token = resendTokens[emailUtils.getDomain(message.to)];
+						if (token) {
+							const { Resend } = await import('resend');
+							await new Resend(token).emails.send({from:message.to,to:[from],subject:prefs.autoReply.subject||('Re: '+(email.subject||'')),text:prefs.autoReply.text});
+							await env.kv.put(coolKey,'1',{expirationTtl:86400});
+						}
+					}
+				}
+			} catch(e) { console.error('autoReply', e); }
+		}
 
 		if (ruleType === settingConst.ruleType.RULE) {
 
