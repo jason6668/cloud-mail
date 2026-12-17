@@ -709,6 +709,7 @@
           </div>
         </template>
       </el-dialog>
+      <enhance-panel/>
     </el-scrollbar>
   </div>
 </template>
@@ -726,6 +727,7 @@ import {storeToRefs} from "pinia";
 import {debounce} from 'lodash-es'
 import {isEmail} from "@/utils/verify-utils.js";
 import loading from "@/components/loading/index.vue";
+import EnhancePanel from "./enhance-panel.vue";
 import {getTextWidth} from "@/utils/text.js";
 import {fileToBase64} from "@/utils/file-utils.js"
 import {useI18n} from 'vue-i18n';
