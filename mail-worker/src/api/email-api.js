@@ -37,3 +37,9 @@ app.put('/email/read', async (c) => {
 
 app.get('/email/search', async (c)=> c.json(result.ok(await emailService.search(c,c.req.query(),userContext.getUserId(c)))));
 app.get('/email/notifyState', async (c)=> c.json(result.ok(await emailService.notifyState(c,userContext.getUserId(c)))));
+
+app.get('/email/prefs', async (c)=> c.json(result.ok(await emailService.prefs(c,userContext.getUserId(c)))));
+app.put('/email/prefs', async (c)=> c.json(result.ok(await emailService.savePrefs(c,await c.req.json(),userContext.getUserId(c)))));
+app.put('/email/batchReadState', async (c)=> c.json(result.ok(await emailService.batchReadState(c,await c.req.json(),userContext.getUserId(c)))));
+app.get('/email/stats', async (c)=> c.json(result.ok(await emailService.stats(c,userContext.getUserId(c)))));
+app.get('/email/exportEml', async (c)=> c.json(result.ok(await emailService.exportEml(c,c.req.query(),userContext.getUserId(c)))));
