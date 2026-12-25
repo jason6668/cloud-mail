@@ -59,11 +59,14 @@
         <span v-else-if="cf.tokenConfigured && !cfScanning" class="hint">暂未扫到域名，点「重新扫描域名」再试</span>
       </div>
       <div v-if="cfZones.length" class="zone-list">
-        <button v-for="z in cfZones" :key="z.id" type="button" class="zone-item" :class="{sel:cfDomain===z.name}" @click="pickZone(z)">
-          <span class="zone-name">{{ z.name }}</span>
-          <span class="zone-meta">{{ z.status }}{{ z.account ? ' · '+z.account : '' }}</span>
+        <div v-for="z in cfZones" :key="z.id" class="zone-item" :class="{sel:cfDomain===z.name}">
+          <button type="button" class="zone-main" @click="pickZone(z)">
+            <span class="zone-name">{{ z.name }}</span>
+            <span class="zone-meta">{{ z.status }}{{ z.account ? ' · '+z.account : '' }}</span>
+          </button>
           <span class="zone-tag" :class="z.joined?'on':'off'">{{ z.joined ? '已接入邮箱' : '未接入' }}</span>
-        </button>
+          <el-button v-if="!z.joined" type="primary" class="zone-join" :loading="cfJoining===z.name" :disabled="cfBusy&&cfJoining!==z.name" @click="joinZone(z)">{{ cfJoining===z.name ? '接入中…' : '接入' }}</el-button>
+        </div>
       </div>
       <label>新域名（点选自动填入，也可手填）</label>
       <el-input v-model="cfDomain" placeholder="example.com" autocomplete="off"/>
@@ -87,14 +90,15 @@ const prefs = reactive({templates:[], blockList:[], allowList:[], autoReply:{ena
 const stats = ref(null), saving = ref(false)
 const tpl = reactive({name:'',subject:'',text:''})
 const blockText = ref(''), allowText = ref('')
-const cf=reactive({tokenConfigured:false}), cfToken=ref(''), cfDomain=ref(''), cfBusy=ref(false), cfSteps=ref([]), cfNote=ref(''), cfZones=ref([]), cfScanning=ref(false)
+const cf=reactive({tokenConfigured:false}), cfToken=ref(''), cfDomain=ref(''), cfBusy=ref(false), cfSteps=ref([]), cfNote=ref(''), cfZones=ref([]), cfScanning=ref(false), cfJoining=ref('')
 const cfTokenUrl='https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys='+encodeURIComponent(JSON.stringify([{key:'zone',type:'read'},{key:'zone_settings',type:'edit'},{key:'email_routing_rule',type:'edit'},{key:'dns',type:'edit'}]))+'&accountId=*&zoneId=all&name='+encodeURIComponent('马老师邮箱域名接入')
 async function loadCf(){try{Object.assign(cf,await cfDomainStatus());if(cf.tokenConfigured)scanCf()}catch{}}
 async function scanCf(){if(!cf.tokenConfigured)return;cfScanning.value=true;try{const d=await cfDomainScan();cfZones.value=d.zones||[];if(cfZones.value.length&&!cfDomain.value){const first=cfZones.value.find(z=>!z.joined)||cfZones.value[0];cfDomain.value=first.name}}catch(e){ElMessage.warning('扫描失败：请确认令牌含 Zone Read 权限')}finally{cfScanning.value=false}}
 function pickZone(z){cfDomain.value=z.name;ElMessage.success('已选 '+z.name)}
 async function saveCfToken(){if(!cfToken.value.trim())return ElMessage.warning('先粘贴令牌');cfBusy.value=true;try{await cfDomainSaveToken(cfToken.value.trim());cfToken.value='';await loadCf();ElMessage.success('令牌已加密保存，正在扫描域名')}finally{cfBusy.value=false}}
 async function clearCfToken(){cfBusy.value=true;try{await cfDomainClearToken();cfZones.value=[];await loadCf();ElMessage.success('已删除')}finally{cfBusy.value=false}}
-async function onboard(dry){if(!cfDomain.value.trim())return ElMessage.warning('先填新域名');cfBusy.value=true;cfSteps.value=[];cfNote.value='';try{const d=await cfDomainOnboard(cfDomain.value.trim(),dry);cfSteps.value=d.steps||[];cfNote.value=d.note||'';if(d.ok&&!dry)scanCf();ElMessage[d.ok?'success':'warning'](d.ok?(dry?'干跑通过，未改 DNS':'接入完成'):'有步骤未通过，看下方说明')}finally{cfBusy.value=false}}
+async function onboard(dry){if(!cfDomain.value.trim())return ElMessage.warning('先填新域名');cfBusy.value=true;cfSteps.value=[];cfNote.value='';try{const d=await cfDomainOnboard(cfDomain.value.trim(),dry);cfSteps.value=d.steps||[];cfNote.value=d.note||'';if(d.ok&&!dry)await scanCf();ElMessage[d.ok?'success':'warning'](d.ok?(dry?'干跑通过，未改 DNS':'接入完成'):'有步骤未通过，看下方说明')}catch(e){ElMessage.warning('接入请求失败，请看下方步骤或重试')}finally{cfBusy.value=false}}
+async function joinZone(z){if(cfBusy.value)return;cfDomain.value=z.name;cfJoining.value=z.name;try{await onboard(false)}finally{cfJoining.value=''}}
 const fmt = b => { b=+b||0; return b>1048576?(b/1048576).toFixed(1)+' MB':b>1024?(b/1024).toFixed(1)+' KB':b+' B' }
 async function loadStats(){ try{ stats.value = await emailStats() }catch{} }
 onMounted(async () => {
@@ -121,7 +125,7 @@ async function save(){
 .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 label{display:block;font-size:13px;margin:8px 0 4px}
 .hint{font-size:12px;opacity:.65;word-break:break-all}
-button{min-height:44px}.cf-card{grid-column:1/-1}.steps{margin:12px 0 0;padding-left:2px;list-style:none;font-size:14px;line-height:1.7}.steps .ok{color:#185a56}.steps .bad{color:#b42318}.cf-card .el-input{min-height:44px}.zone-list{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}.zone-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:left;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--el-border-color,#e4e7ed);border-radius:8px;background:var(--el-bg-color,#fff);cursor:pointer;font-size:15px;color:inherit}.zone-item.sel{border-color:#185a56;background:#eef6f5}.zone-name{font-weight:600;word-break:break-all}.zone-meta{font-size:12px;opacity:.6}.zone-tag{margin-left:auto;font-size:12px;padding:2px 10px;border-radius:999px;white-space:nowrap}.zone-tag.on{background:#e6f4ea;color:#137333}.zone-tag.off{background:#fef3e2;color:#b54708}
+button{min-height:44px}.cf-card{grid-column:1/-1}.steps{margin:12px 0 0;padding-left:2px;list-style:none;font-size:14px;line-height:1.7}.steps .ok{color:#185a56}.steps .bad{color:#b42318}.cf-card .el-input{min-height:44px}.zone-list{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}.zone-item{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:56px;padding:6px 8px 6px 14px;border:1px solid var(--el-border-color,#e4e7ed);border-radius:8px;background:var(--el-bg-color,#fff);font-size:15px;color:inherit;box-sizing:border-box}.zone-item.sel{border-color:#185a56;background:#eef6f5}.zone-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;cursor:pointer;font-size:15px;color:inherit;text-align:left}.zone-name{font-weight:600;word-break:break-all}.zone-meta{font-size:12px;opacity:.6;word-break:break-all}.zone-tag{font-size:12px;padding:2px 10px;border-radius:999px;white-space:nowrap}.zone-join{min-height:44px;min-width:76px;padding:0 20px;font-size:15px;font-weight:600;flex:none}.zone-tag.on{background:#e6f4ea;color:#137333}.zone-tag.off{background:#fef3e2;color:#b54708}
 .cf-token-link{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:#185a56;color:#fff;text-decoration:none;font-size:15px;font-weight:600}
-@media (max-width:768px){.enhance{grid-template-columns:1fr}.cf-token-link{width:100%;justify-content:center;box-sizing:border-box}}
+@media (max-width:768px){.enhance{grid-template-columns:1fr}.cf-token-link{width:100%;justify-content:center;box-sizing:border-box}.zone-meta{display:none}.zone-tag{display:none}.zone-join{min-width:84px}}
 </style>
