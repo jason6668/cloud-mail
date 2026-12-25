@@ -30,3 +30,8 @@ export function emailSavePrefs(d){return http.put('/email/prefs',d)}
 export function emailStats(){return http.get('/email/stats')}
 export function emailBatchReadState(emailIds,unread){return http.put('/email/batchReadState',{emailIds,unread})}
 export function emailExportEml(emailId){return http.get('/email/exportEml',{params:{emailId}})}
+
+export function cfDomainStatus(){return http.get('/setting/cfDomain/status')}
+export function cfDomainSaveToken(token){return http.put('/setting/cfDomain/token',{token})}
+export function cfDomainClearToken(){return http.delete('/setting/cfDomain/token')}
+export function cfDomainOnboard(domain,dryRun){return http.post('/setting/cfDomain/onboard',{domain,dryRun})}
