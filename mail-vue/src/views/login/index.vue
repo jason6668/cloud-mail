@@ -7,8 +7,12 @@
       <div class="x4 cloud"></div>
       <div class="x5 cloud"></div>
     </div>
-    <video v-else-if="isVideoBg && !bgError" class="bg-video" :src="bgUrl" autoplay muted loop playsinline preload="auto" @error="bgError = true"></video>
-    <div v-else :style="background"></div>
+    <template v-else>
+      <div v-for="(item, i) in bgList" :key="item + i" v-show="i === bgIndex || i === bgPrev" class="bg-layer" :style="{opacity: i === bgIndex ? 1 : 0}">
+        <video v-if="isVideoItem(item) && !bgErrors[item]" class="bg-video" :src="cvtR2Url(item)" autoplay muted loop playsinline preload="metadata" @error="bgErrors[item] = true"></video>
+        <div v-else class="bg-img" :style="{'background-image': `url(${cvtR2Url(item)})`}"></div>
+      </div>
+    </template>
     <div class="form-wrapper">
       <div class="container">
         <span class="form-title">{{ settingStore.settings.title }}</span>
@@ -149,7 +153,7 @@
 
 <script setup>
 import router from "@/router";
-import {computed, nextTick, reactive, ref} from "vue";
+import {computed, nextTick, onMounted, onUnmounted, reactive, ref} from "vue";
 import {login} from "@/request/login.js";
 import {register} from "@/request/login.js";
 import {isEmail} from "@/utils/verify-utils.js";
@@ -237,18 +241,29 @@ const loginOpacity = computed(() => {
   return uiStore.dark ? `rgba(0, 0, 0, ${opacity})` : `rgba(255, 255, 255, ${opacity})`
 })
 
-const bgError = ref(false)
-const bgUrl = computed(() => cvtR2Url(settingStore.settings.background))
-const isVideoBg = computed(() => /\.(mp4|webm)(\?|#|$)/i.test(settingStore.settings.background || ''))
-const background = computed(() => {
-
-  return settingStore.settings.background ? {
-    'background-image': `url(${cvtR2Url(settingStore.settings.background)})`,
-    'background-repeat': 'no-repeat',
-    'background-size': 'cover',
-    'background-position': 'center'
-  } : ''
+const bgErrors = reactive({})
+const bgList = computed(() => {
+  const raw = (settingStore.settings.background || '').trim()
+  if (!raw) return []
+  try { const a = JSON.parse(raw); if (Array.isArray(a)) return a.filter(Boolean) } catch {}
+  return raw.split(/[\n,]+/).map(x => x.trim()).filter(Boolean)
 })
+const bgIndex = ref(0)
+const bgPrev = ref(-1)
+const isVideoItem = (u) => /\.(mp4|webm)(\?|#|$)/i.test(u || '')
+const background = computed(() => bgList.value.length ? '1' : '')
+let bgTimer = null
+onMounted(() => {
+  if (bgList.value.length > 1) {
+    bgTimer = setInterval(() => {
+      if (document.hidden) return
+      bgPrev.value = bgIndex.value
+      bgIndex.value = (bgIndex.value + 1) % bgList.value.length
+      setTimeout(() => { bgPrev.value = -1 }, 1400)
+    }, 8000)
+  }
+})
+onUnmounted(() => { if (bgTimer) clearInterval(bgTimer) })
 
 const openSelect = () => {
   mySelect.value.toggleMenu()
@@ -743,7 +758,7 @@ function submitRegister() {
 }
 
 
-.bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.bg-layer{position:fixed;inset:0;z-index:0;transition:opacity 1.2s ease;pointer-events:none}.bg-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.bg-img{position:absolute;inset:0;background-repeat:no-repeat;background-size:cover;background-position:center}
 #background-wrap {
   height: 100%;
   z-index: 0;
