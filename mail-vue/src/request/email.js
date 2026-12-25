@@ -34,4 +34,5 @@ export function emailExportEml(emailId){return http.get('/email/exportEml',{para
 export function cfDomainStatus(){return http.get('/setting/cfDomain/status')}
 export function cfDomainSaveToken(token){return http.put('/setting/cfDomain/token',{token})}
 export function cfDomainClearToken(){return http.delete('/setting/cfDomain/token')}
+export function cfDomainScan(){return http.get('/setting/cfDomain/scan')}
 export function cfDomainOnboard(domain,dryRun){return http.post('/setting/cfDomain/onboard',{domain,dryRun})}
