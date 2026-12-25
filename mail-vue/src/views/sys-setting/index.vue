@@ -108,9 +108,10 @@
                 </div>
               </div>
               <div class="setting-item personalized">
-                <div><span>{{ $t('loginBackground') }}</span></div>
+                <div><span>{{ $t('loginBackground') }}</span><div style="font-size:12px;opacity:.6;margin-top:4px">支持图片 / GIF 动图 / MP4 / WebM 视频，最大 20MB，视频自动静音循环播放</div></div>
                 <div>
-                  <el-image
+                  <video v-if="isVideoBg(setting.background)" class="background bg-preview-video" :src="cvtR2Url(setting.background)" autoplay muted loop playsinline></video>
+                  <el-image v-else
                       class="background"
                       :src="cvtR2Url(setting.background)"
                       :preview-src-list="[cvtR2Url(setting.background)]"
@@ -431,8 +432,9 @@
         </template>
         <el-input :placeholder="$t('backgroundUrlDesc')" v-model="backgroundUrl" v-if="!localUpShow"
                   class="background-url"/>
+        <video v-if="localUpShow && backgroundIsVideo" class="cropper bg-preview-video" :src="backgroundImage" autoplay muted loop playsinline controls></video>
         <el-image
-            v-if="localUpShow"
+            v-else-if="localUpShow"
             :preview-src-list="[backgroundImage]"
             show-progress
             class="cropper"
@@ -770,6 +772,8 @@ const minEmailPrefix = ref(0)
 const emailPrefixFilter = ref([])
 const backgroundUrl = ref('')
 let backgroundFile = {}
+const backgroundIsVideo = ref(false)
+const isVideoBg = (v) => /\.(mp4|webm)(\?|#|$)/i.test(v || '')
 const showSetBackground = ref(false)
 let regVerifyCount = ref(1)
 let addVerifyCount = ref(1)
@@ -1237,10 +1241,15 @@ function openSetBackground() {
 function openCut() {
   const doc = document.createElement('input')
   doc.setAttribute('type', 'file')
-  doc.setAttribute('accept', 'image/*')
+  doc.setAttribute('accept', 'image/*,.gif,video/mp4,video/webm')
   doc.click()
   doc.onchange = async (e) => {
-    backgroundFile = e.target.files[0]
+    const f = e.target.files[0]
+    if (!f) return
+    if (f.size > 20 * 1024 * 1024) { ElMessage({message: '背景文件最大 20MB，请压缩后再上传', type: 'error', plain: true}); return }
+    if (!/^(image\/|video\/(mp4|webm))/.test(f.type) && !/\.(gif|mp4|webm)$/i.test(f.name)) { ElMessage({message: '只支持图片、GIF 动图、MP4、WebM 视频', type: 'error', plain: true}); return }
+    backgroundFile = f
+    backgroundIsVideo.value = /video\/(mp4|webm)/.test(f.type) || /\.(mp4|webm)$/i.test(f.name)
     backgroundImage.value = URL.createObjectURL(e.target.files[0])
     localUpShow.value = true
   }
@@ -1415,6 +1424,7 @@ function editSetting(settingForm, refreshStatus = true) {
   }
 }
 
+.bg-preview-video{object-fit:cover;background:#000}
 .background-btn {
   display: flex;
   gap: 10px;
