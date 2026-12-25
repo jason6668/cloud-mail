@@ -181,6 +181,8 @@ const settingService = {
 			const file = fileUtils.base64ToFile(background)
 
 			const arrayBuffer = await file.arrayBuffer();
+			if (arrayBuffer.byteLength > 20 * 1024 * 1024) throw new BizError('背景文件最大 20MB，请压缩后再上传');
+			if (!/\.(jpg|jpeg|png|gif|webp|avif|bmp|svg|mp4|webm)$/i.test(file.name || '')) throw new BizError('只支持图片、GIF 动图、MP4、WebM 视频');
 			background = constant.BACKGROUND_PREFIX + await fileUtils.getBuffHash(arrayBuffer) + fileUtils.getExtFileName(file.name);
 
 
