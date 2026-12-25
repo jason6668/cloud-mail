@@ -45,7 +45,9 @@
       <p class="hint">新域名先在 Cloudflare 添加为站点（Zone），之后不用再去 Cloudflare 面板：在这里填域名，自动启用 Email Routing、配 MX/SPF、catch-all 转到本邮箱，并加入可用域名。</p>
       <label>Cloudflare API Token {{ cf.tokenConfigured ? '（已保存，不回显；留空沿用）' : '（未保存）' }}</label>
       <el-input v-model="cfToken" type="password" show-password placeholder="粘贴令牌后点保存令牌" autocomplete="off"/>
-      <p class="hint">令牌权限：Zone Read、Zone Settings Edit、Email Routing Rules Edit；可选 DNS Edit。只存服务端加密保存，页面不回显。</p>
+      <p class="hint">令牌权限：Zone Read、Zone Settings Edit、Email Routing Rules Edit；可选 DNS Edit。只存服务端加密保存，页面不回显。能扫出域名只说明有 Zone Read；正式接入报 Authentication error，就是缺 Zone Settings Edit / Email Routing Rules Edit。</p>
+      <div class="actions"><a class="cf-token-link" :href="cfTokenUrl" target="_blank" rel="noopener">点这里建权限预填好的令牌（不用自己勾）</a></div>
+      <p class="hint">打开后先确认已登录要接入域名的 Cloudflare 账号，点 Continue to summary → Create Token，复制令牌粘贴到上面保存，再点正式接入。若打开没预填（登录跳转吃参数），登录后再点一次本链接。</p>
       <div class="actions">
         <el-button type="primary" :loading="cfBusy" @click="saveCfToken">保存令牌</el-button>
         <el-button v-if="cf.tokenConfigured" :loading="cfBusy" @click="clearCfToken">删除已存令牌</el-button>
@@ -86,6 +88,7 @@ const stats = ref(null), saving = ref(false)
 const tpl = reactive({name:'',subject:'',text:''})
 const blockText = ref(''), allowText = ref('')
 const cf=reactive({tokenConfigured:false}), cfToken=ref(''), cfDomain=ref(''), cfBusy=ref(false), cfSteps=ref([]), cfNote=ref(''), cfZones=ref([]), cfScanning=ref(false)
+const cfTokenUrl='https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys='+encodeURIComponent(JSON.stringify([{key:'zone',type:'read'},{key:'zone_settings',type:'edit'},{key:'email_routing_rule',type:'edit'},{key:'dns',type:'edit'}]))+'&accountId=*&zoneId=all&name='+encodeURIComponent('马老师邮箱域名接入')
 async function loadCf(){try{Object.assign(cf,await cfDomainStatus());if(cf.tokenConfigured)scanCf()}catch{}}
 async function scanCf(){if(!cf.tokenConfigured)return;cfScanning.value=true;try{const d=await cfDomainScan();cfZones.value=d.zones||[];if(cfZones.value.length&&!cfDomain.value){const first=cfZones.value.find(z=>!z.joined)||cfZones.value[0];cfDomain.value=first.name}}catch(e){ElMessage.warning('扫描失败：请确认令牌含 Zone Read 权限')}finally{cfScanning.value=false}}
 function pickZone(z){cfDomain.value=z.name;ElMessage.success('已选 '+z.name)}
@@ -119,5 +122,6 @@ async function save(){
 label{display:block;font-size:13px;margin:8px 0 4px}
 .hint{font-size:12px;opacity:.65;word-break:break-all}
 button{min-height:44px}.cf-card{grid-column:1/-1}.steps{margin:12px 0 0;padding-left:2px;list-style:none;font-size:14px;line-height:1.7}.steps .ok{color:#185a56}.steps .bad{color:#b42318}.cf-card .el-input{min-height:44px}.zone-list{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}.zone-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:left;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--el-border-color,#e4e7ed);border-radius:8px;background:var(--el-bg-color,#fff);cursor:pointer;font-size:15px;color:inherit}.zone-item.sel{border-color:#185a56;background:#eef6f5}.zone-name{font-weight:600;word-break:break-all}.zone-meta{font-size:12px;opacity:.6}.zone-tag{margin-left:auto;font-size:12px;padding:2px 10px;border-radius:999px;white-space:nowrap}.zone-tag.on{background:#e6f4ea;color:#137333}.zone-tag.off{background:#fef3e2;color:#b54708}
-@media (max-width:768px){.enhance{grid-template-columns:1fr}}
+.cf-token-link{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:#185a56;color:#fff;text-decoration:none;font-size:15px;font-weight:600}
+@media (max-width:768px){.enhance{grid-template-columns:1fr}.cf-token-link{width:100%;justify-content:center;box-sizing:border-box}}
 </style>
