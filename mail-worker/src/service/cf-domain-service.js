@@ -1,0 +1,42 @@
+import BizError from '../error/biz-error';
+const KV_TOKEN='cf_api_token_enc_v1';
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const unb64=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+async function key(c){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cloud-mail-cf:'+(c.env.jwt_secret||'')));return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
+async function saveToken(c,token){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(c),new TextEncoder().encode(token));await c.env.kv.put(KV_TOKEN,JSON.stringify({iv:b64(iv),ct:b64(ct)}))}
+async function loadToken(c){const raw=await c.env.kv.get(KV_TOKEN);if(!raw)return '';try{const o=JSON.parse(raw);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await key(c),unb64(o.ct));return new TextDecoder().decode(pt)}catch{return ''}}
+function assertAdmin(c){const u=c.get('user');if(!u||u.email!==c.env.admin)throw new BizError('只有管理员可以接入域名',403)}
+function cleanDomain(d){d=String(d||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^@+/,'').replace(/\.$/,'');if(!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(d))throw new BizError('域名格式不正确，例如 example.com');return d}
+async function cf(token,path,opts={}){const r=await fetch('https://api.cloudflare.com/client/v4'+path,{...opts,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(opts.headers||{})}});let j=null;try{j=await r.json()}catch{} if(!r.ok||j?.success===false){const msg=(j?.errors||[]).map(e=>e.message).join('; ')||('Cloudflare API '+r.status);throw new Error(msg)} return j}
+const svc={
+ async status(c){assertAdmin(c);const t=await loadToken(c);const custom=(await c.env.kv.get('custom_domains')||'').split(',').filter(Boolean);return {tokenConfigured:!!t,customDomains:custom,workerName:'cloud-mail',permissions:['Zone Read','Zone Settings Edit','Email Routing Rules Edit','DNS Edit（可选，补 DMARC 等记录时）']}},
+ async saveToken(c,p){assertAdmin(c);const token=String(p?.token||'').trim();if(token.length<20)throw new BizError('令牌太短，请粘贴完整的 Cloudflare API Token');await saveToken(c,token);return {tokenConfigured:true}},
+ async clearToken(c){assertAdmin(c);await c.env.kv.delete(KV_TOKEN);return {tokenConfigured:false}},
+ async onboard(c,p){
+  assertAdmin(c);const domain=cleanDomain(p?.domain);const dryRun=p?.dryRun!==false;const steps=[];
+  const token=String(p?.token||'').trim()||await loadToken(c);
+  if(p?.token&&p?.saveToken)await saveToken(c,String(p.token).trim());
+  if(!token){steps.push({name:'检查令牌',ok:false,detail:'未保存令牌：请先在上方填入 Cloudflare API Token 并保存'});return {domain,dryRun,ok:false,steps,note:'发信仍走 Resend：新域名发信需在 Resend 验证该域名并在系统设置填对应 Resend Token。'}}
+  steps.push({name:'检查令牌',ok:true,detail:'令牌已配置（不回显）'});
+  let zone;
+  try{const z=await cf(token,'/zones?name='+encodeURIComponent(domain));zone=(z.result||[]).find(x=>x.name===domain)||(z.result||[])[0];if(!zone)throw new Error('该令牌下找不到这个 Zone：请确认域名已添加到 Cloudflare 且令牌包含该域名');steps.push({name:'查找 Zone',ok:true,detail:zone.name+'（'+zone.status+'）'})}
+  catch(e){steps.push({name:'查找 Zone',ok:false,detail:e.message});return {domain,dryRun,ok:false,steps}}
+  if(dryRun){
+   try{const s=await cf(token,`/zones/${zone.id}/email/routing`);steps.push({name:'读取 Email Routing 状态',ok:true,detail:'enabled='+!!s.result?.enabled+' status='+(s.result?.status||'-')})}catch(e){steps.push({name:'读取 Email Routing 状态',ok:false,detail:e.message})}
+   try{const ca=await cf(token,`/zones/${zone.id}/email/routing/rules/catch_all`);const acts=(ca.result?.actions||[]).map(a=>a.type+':'+(a.value||[]).join(',')).join(' ');steps.push({name:'读取 catch-all',ok:true,detail:'enabled='+!!ca.result?.enabled+' '+(acts||'无动作')})}catch(e){steps.push({name:'读取 catch-all',ok:false,detail:e.message})}
+   steps.push({name:'干跑结束',ok:true,detail:'未改任何 DNS / 路由。确认无误后点「正式接入」。'});
+   return {domain,dryRun,ok:steps.every(s=>s.ok),steps,note:'发信仍走 Resend：新域名发信需在 Resend 验证该域名并填对应 Resend Token。'};
+  }
+  try{await cf(token,`/zones/${zone.id}/email/routing/dns`,{method:'POST'});steps.push({name:'启用 Email Routing（自动配 MX/SPF）',ok:true,detail:'已启用'})}
+  catch(e){ // already enabled may error; verify settings
+   try{const s=await cf(token,`/zones/${zone.id}/email/routing`);if(s.result?.enabled)steps.push({name:'启用 Email Routing（自动配 MX/SPF）',ok:true,detail:'此前已启用'});else throw e}catch{steps.push({name:'启用 Email Routing',ok:false,detail:e.message});return {domain,dryRun,ok:false,steps}}
+  }
+  try{await cf(token,`/zones/${zone.id}/email/routing/rules/catch_all`,{method:'PUT',body:JSON.stringify({name:'cloud-mail catch-all',enabled:true,matchers:[{type:'all'}],actions:[{type:'worker',value:['cloud-mail']}]})});steps.push({name:'catch-all → cloud-mail Worker',ok:true,detail:'全部收件转到本邮箱系统'})}
+  catch(e){steps.push({name:'catch-all → cloud-mail Worker',ok:false,detail:e.message});return {domain,dryRun,ok:false,steps}}
+  const cur=(await c.env.kv.get('custom_domains')||'').split(',').map(s=>s.trim()).filter(Boolean);
+  if(!cur.includes(domain)){cur.push(domain);await c.env.kv.put('custom_domains',cur.join(','))}
+  steps.push({name:'加入可用域名列表',ok:true,detail:domain+' 已可建邮箱'});
+  return {domain,dryRun,ok:true,steps,customDomains:cur,note:'收信已接入。发信仍走 Resend：请在 Resend 验证 '+domain+' 并在系统设置填该域名 Resend Token 后才能用该域名发信。'};
+ }
+};
+export default svc;
