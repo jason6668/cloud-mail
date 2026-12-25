@@ -40,20 +40,47 @@
       <div class="actions"><el-button size="small" type="primary" :loading="saving" @click="save">保存全部</el-button></div>
       <p class="hint">批量已读/未读与 eml 导出接口已上线：PUT /email/batchReadState、GET /email/exportEml。</p>
     </div>
+    <div class="card cf-card">
+      <div class="title">Cloudflare 新域名一键接入</div>
+      <p class="hint">新域名先在 Cloudflare 添加为站点（Zone），之后不用再去 Cloudflare 面板：在这里填域名，自动启用 Email Routing、配 MX/SPF、catch-all 转到本邮箱，并加入可用域名。</p>
+      <label>Cloudflare API Token {{ cf.tokenConfigured ? '（已保存，不回显；留空沿用）' : '（未保存）' }}</label>
+      <el-input v-model="cfToken" type="password" show-password placeholder="粘贴令牌后点保存令牌" autocomplete="off"/>
+      <p class="hint">令牌权限：Zone Read、Zone Settings Edit、Email Routing Rules Edit；可选 DNS Edit。只存服务端加密保存，页面不回显。</p>
+      <div class="actions">
+        <el-button type="primary" :loading="cfBusy" @click="saveCfToken">保存令牌</el-button>
+        <el-button v-if="cf.tokenConfigured" :loading="cfBusy" @click="clearCfToken">删除已存令牌</el-button>
+      </div>
+      <label>新域名</label>
+      <el-input v-model="cfDomain" placeholder="example.com" autocomplete="off"/>
+      <div class="actions">
+        <el-button :loading="cfBusy" @click="onboard(true)">先干跑检查（不改 DNS）</el-button>
+        <el-button type="primary" :loading="cfBusy" @click="onboard(false)">正式接入</el-button>
+      </div>
+      <ul v-if="cfSteps.length" class="steps">
+        <li v-for="(st,i) in cfSteps" :key="i" :class="st.ok?'ok':'bad'">{{ st.ok?'✓':'✕' }} {{ st.name }}：{{ st.detail }}</li>
+      </ul>
+      <p v-if="cfNote" class="hint">{{ cfNote }}</p>
+      <p class="hint">注意：收信走 Cloudflare；发信仍走 Resend，新域名要在 Resend 验证并在系统设置填该域名 Resend Token 才能发信。</p>
+    </div>
   </div>
 </template>
 <script setup>
 import {onMounted, reactive, ref} from 'vue'
 import {ElMessage} from 'element-plus'
-import {emailPrefs, emailSavePrefs, emailStats} from '@/request/email.js'
+import {emailPrefs, emailSavePrefs, emailStats, cfDomainStatus, cfDomainSaveToken, cfDomainClearToken, cfDomainOnboard} from '@/request/email.js'
 const prefs = reactive({templates:[], blockList:[], allowList:[], autoReply:{enabled:false,subject:'',text:''}})
 const stats = ref(null), saving = ref(false)
 const tpl = reactive({name:'',subject:'',text:''})
 const blockText = ref(''), allowText = ref('')
+const cf=reactive({tokenConfigured:false}), cfToken=ref(''), cfDomain=ref(''), cfBusy=ref(false), cfSteps=ref([]), cfNote=ref('')
+async function loadCf(){try{Object.assign(cf,await cfDomainStatus())}catch{}}
+async function saveCfToken(){if(!cfToken.value.trim())return ElMessage.warning('先粘贴令牌');cfBusy.value=true;try{await cfDomainSaveToken(cfToken.value.trim());cfToken.value='';await loadCf();ElMessage.success('令牌已加密保存')}finally{cfBusy.value=false}}
+async function clearCfToken(){cfBusy.value=true;try{await cfDomainClearToken();await loadCf();ElMessage.success('已删除')}finally{cfBusy.value=false}}
+async function onboard(dry){if(!cfDomain.value.trim())return ElMessage.warning('先填新域名');cfBusy.value=true;cfSteps.value=[];cfNote.value='';try{const d=await cfDomainOnboard(cfDomain.value.trim(),dry);cfSteps.value=d.steps||[];cfNote.value=d.note||'';ElMessage[d.ok?'success':'warning'](d.ok?(dry?'干跑通过，未改 DNS':'接入完成'):'有步骤未通过，看下方说明')}finally{cfBusy.value=false}}
 const fmt = b => { b=+b||0; return b>1048576?(b/1048576).toFixed(1)+' MB':b>1024?(b/1024).toFixed(1)+' KB':b+' B' }
 async function loadStats(){ try{ stats.value = await emailStats() }catch{} }
 onMounted(async () => {
-  loadStats()
+  loadStats(); loadCf()
   try { const d = await emailPrefs(); Object.assign(prefs, d); blockText.value=(d.blockList||[]).join('\n'); allowText.value=(d.allowList||[]).join('\n') } catch {}
 })
 function addTpl(){ if(!tpl.text && !tpl.subject) return ElMessage.warning('先填模板内容'); prefs.templates.push({...tpl,name:tpl.name||tpl.subject||'模板'}); tpl.name=tpl.subject=tpl.text='' }
@@ -76,6 +103,6 @@ async function save(){
 .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 label{display:block;font-size:13px;margin:8px 0 4px}
 .hint{font-size:12px;opacity:.65;word-break:break-all}
-button{min-height:40px}
+button{min-height:44px}.cf-card{grid-column:1/-1}.steps{margin:12px 0 0;padding-left:2px;list-style:none;font-size:14px;line-height:1.7}.steps .ok{color:#185a56}.steps .bad{color:#b42318}.cf-card .el-input{min-height:44px}
 @media (max-width:768px){.enhance{grid-template-columns:1fr}}
 </style>
