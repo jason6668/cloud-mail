@@ -108,13 +108,13 @@
                 </div>
               </div>
               <div class="setting-item personalized">
-                <div><span>{{ $t('loginBackground') }}</span><div style="font-size:12px;opacity:.6;margin-top:4px">支持图片 / GIF / MP4 / WebM，最大 20MB；多背景自动轮换（链接每行一个，8秒淡入淡出切换）</div></div>
+                <div><span>{{ $t('loginBackground') }}</span><div style="font-size:12px;opacity:.6;margin-top:4px">支持图片 / GIF 动图 / MP4 / WebM 视频，最大 20MB，视频自动静音循环播放</div></div>
                 <div>
-                  <video v-if="isVideoBg(setting.background)" class="background bg-preview-video" :src="cvtR2Url(firstBg(setting.background))" autoplay muted loop playsinline></video>
+                  <video v-if="isVideoBg(setting.background)" class="background bg-preview-video" :src="cvtR2Url(setting.background)" autoplay muted loop playsinline></video>
                   <el-image v-else
                       class="background"
-                      :src="cvtR2Url(firstBg(setting.background))"
-                      :preview-src-list="[cvtR2Url(firstBg(setting.background))]"
+                      :src="cvtR2Url(setting.background)"
+                      :preview-src-list="[cvtR2Url(setting.background)]"
                       show-progress
                       fit="cover"
                   >
@@ -430,7 +430,7 @@
             </el-tooltip>
           </span>
         </template>
-        <el-input type="textarea" :rows="4" placeholder="背景链接，每行一个可多背景自动轮换（图片/GIF/MP4/WebM）" v-model="backgroundUrl" v-if="!localUpShow"
+        <el-input :placeholder="$t('backgroundUrlDesc')" v-model="backgroundUrl" v-if="!localUpShow"
                   class="background-url"/>
         <video v-if="localUpShow && backgroundIsVideo" class="cropper bg-preview-video" :src="backgroundImage" autoplay muted loop playsinline controls></video>
         <el-image
@@ -773,9 +773,7 @@ const emailPrefixFilter = ref([])
 const backgroundUrl = ref('')
 let backgroundFile = {}
 const backgroundIsVideo = ref(false)
-const parseBgList = (v) => { const raw=(v||'').trim(); if(!raw) return []; try{const a=JSON.parse(raw); if(Array.isArray(a)) return a.filter(Boolean)}catch{} return raw.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean) }
-const firstBg = (v) => parseBgList(v)[0] || ''
-const isVideoBg = (v) => /\.(mp4|webm)(\?|#|$)/i.test(firstBg(v))
+const isVideoBg = (v) => /\.(mp4|webm)(\?|#|$)/i.test(v || '')
 const showSetBackground = ref(false)
 let regVerifyCount = ref(1)
 let addVerifyCount = ref(1)
@@ -858,7 +856,7 @@ function getSettings() {
     loginOpacity.value = setting.value.loginOpacity
     minEmailPrefix.value = setting.value.minEmailPrefix
     firstLoading.value = false
-    backgroundUrl.value = parseBgList(setting.value.background).join('\n')
+    backgroundUrl.value = setting.value.background?.startsWith('http') ? setting.value.background : ''
     editTitle.value = setting.value.title
     r2DomainInput.value = setting.value.r2Domain
     addVerifyCount.value = setting.value.addVerifyCount
@@ -955,7 +953,7 @@ const compareByLengthAndUpperCase = (a, b, key) => {
 function closedSetBackground() {
   backgroundImage.value = ''
   localUpShow.value = false
-  backgroundUrl.value = parseBgList(setting.value.background).join('\n')
+  backgroundUrl.value = setting.value.background?.startsWith('http') ? setting.value.background : ''
 }
 
 function openTgSetting() {
@@ -1208,12 +1206,15 @@ async function saveBackground() {
   if (localUpShow.value) {
     image = await fileToBase64(backgroundFile, true);
   } else {
-    const urls = parseBgList(backgroundUrl.value)
-    if (urls.some(u => !u.startsWith('http'))) {
-      ElMessage({message: t('imageLinkErrorMsg'), type: "error", plain: true})
+    if (backgroundUrl.value && !backgroundUrl.value.startsWith('http')) {
+      ElMessage({
+        message: t('imageLinkErrorMsg'),
+        type: "error",
+        plain: true
+      })
       return
     }
-    image = urls.length > 1 ? JSON.stringify(urls) : (urls[0] || '')
+    image = backgroundUrl.value
   }
   settingLoading.value = true
 
