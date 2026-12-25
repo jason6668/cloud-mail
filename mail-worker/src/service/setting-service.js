@@ -141,7 +141,7 @@ const settingService = {
 		const { background } = await this.query(c);
 		if (!background) return
 
-		if (background.startsWith('http')) {
+		if (background.startsWith('http') || background.startsWith('[')) {
 			await orm(c).update(setting).set({ background: '' }).run();
 			await this.refresh(c)
 			return;
@@ -168,7 +168,7 @@ const settingService = {
 
 		await this.deleteBackground(c);
 
-		if (background && !background.startsWith('http')) {
+		if (background && !background.startsWith('http') && !background.startsWith('[')) {
 
 			if (!await r2Service.hasOSS(c)) {
 				throw new BizError(t('noOsUpBack'));
