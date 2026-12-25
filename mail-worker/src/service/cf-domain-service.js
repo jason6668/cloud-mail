@@ -19,12 +19,12 @@ const svc={
   const custom=(await c.env.kv.get('custom_domains')||'').split(',').map(s=>s.trim()).filter(Boolean);
   const joined=new Set([...envDomains,...custom].map(s=>String(s).replace(/^@/,'').toLowerCase()));
   const zones=[];let page=1,totalPages=1;
-  do{
+  try{do{
    const z=await cf(token,`/zones?per_page=50&page=${page}&order=name&direction=asc`);
    totalPages=z.result_info?.total_pages||1;
    for(const x of (z.result||[]))zones.push({id:x.id,name:x.name,status:x.status,account:x.account?.name||'',joined:joined.has(String(x.name).toLowerCase())});
    page++;
-  }while(page<=totalPages&&page<=20);
+  }while(page<=totalPages&&page<=20)}catch(e){throw new BizError('扫描域名失败：'+e.message+'。请确认该令牌含 Zone Read 权限（正式接入还需 Zone Settings Edit、Email Routing Rules Edit）',400)}
   zones.sort((a,b)=>(a.joined===b.joined?a.name.localeCompare(b.name):a.joined?1:-1));
   return {tokenConfigured:true,zones,total:zones.length,joinedCount:zones.filter(z=>z.joined).length};
  },
