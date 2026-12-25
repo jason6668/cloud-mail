@@ -7,6 +7,7 @@
       <div class="x4 cloud"></div>
       <div class="x5 cloud"></div>
     </div>
+    <video v-else-if="isVideoBg && !bgError" class="bg-video" :src="bgUrl" autoplay muted loop playsinline preload="auto" @error="bgError = true"></video>
     <div v-else :style="background"></div>
     <div class="form-wrapper">
       <div class="container">
@@ -236,6 +237,9 @@ const loginOpacity = computed(() => {
   return uiStore.dark ? `rgba(0, 0, 0, ${opacity})` : `rgba(255, 255, 255, ${opacity})`
 })
 
+const bgError = ref(false)
+const bgUrl = computed(() => cvtR2Url(settingStore.settings.background))
+const isVideoBg = computed(() => /\.(mp4|webm)(\?|#|$)/i.test(settingStore.settings.background || ''))
 const background = computed(() => {
 
   return settingStore.settings.background ? {
@@ -739,6 +743,7 @@ function submitRegister() {
 }
 
 
+.bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 #background-wrap {
   height: 100%;
   z-index: 0;
