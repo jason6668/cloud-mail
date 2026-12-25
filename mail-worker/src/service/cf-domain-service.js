@@ -12,6 +12,22 @@ const svc={
  async status(c){assertAdmin(c);const t=await loadToken(c);const custom=(await c.env.kv.get('custom_domains')||'').split(',').filter(Boolean);return {tokenConfigured:!!t,customDomains:custom,workerName:'cloud-mail',permissions:['Zone Read','Zone Settings Edit','Email Routing Rules Edit','DNS Edit（可选，补 DMARC 等记录时）']}},
  async saveToken(c,p){assertAdmin(c);const token=String(p?.token||'').trim();if(token.length<20)throw new BizError('令牌太短，请粘贴完整的 Cloudflare API Token');await saveToken(c,token);return {tokenConfigured:true}},
  async clearToken(c){assertAdmin(c);await c.env.kv.delete(KV_TOKEN);return {tokenConfigured:false}},
+ async scan(c){
+  assertAdmin(c);const token=await loadToken(c);
+  if(!token)return {tokenConfigured:false,zones:[],message:'尚未保存令牌：保存令牌后自动扫描域名'};
+  let envDomains=[];try{envDomains=typeof c.env.domain==='string'?JSON.parse(c.env.domain):(c.env.domain||[])}catch{envDomains=[]}
+  const custom=(await c.env.kv.get('custom_domains')||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const joined=new Set([...envDomains,...custom].map(s=>String(s).replace(/^@/,'').toLowerCase()));
+  const zones=[];let page=1,totalPages=1;
+  do{
+   const z=await cf(token,`/zones?per_page=50&page=${page}&order=name&direction=asc`);
+   totalPages=z.result_info?.total_pages||1;
+   for(const x of (z.result||[]))zones.push({id:x.id,name:x.name,status:x.status,account:x.account?.name||'',joined:joined.has(String(x.name).toLowerCase())});
+   page++;
+  }while(page<=totalPages&&page<=20);
+  zones.sort((a,b)=>(a.joined===b.joined?a.name.localeCompare(b.name):a.joined?1:-1));
+  return {tokenConfigured:true,zones,total:zones.length,joinedCount:zones.filter(z=>z.joined).length};
+ },
  async onboard(c,p){
   assertAdmin(c);const domain=cleanDomain(p?.domain);const dryRun=p?.dryRun!==false;const steps=[];
   const token=String(p?.token||'').trim()||await loadToken(c);
