@@ -61,14 +61,15 @@ export async function email(message, env, ctx) {
 
 		if (account && userRow.email !== env.admin) {
 
-			let { banEmail, banEmailType, availDomain } = await roleService.selectByUserId({ env: env }, account.userId);
+			// 角色行缺失时按无限制处理，不能抛错把信静默丢掉
+			let { banEmail = '', banEmailType = 0, availDomain = '' } = (await roleService.selectByUserId({ env: env }, account.userId)) || {};
 
 			if (!roleService.hasAvailDomainPerm(availDomain, message.to)) {
 				message.setReject('Mailbox disabled');
 				return;
 			}
 
-			banEmail = banEmail.split(',').filter(item => item !== '');
+			banEmail = (banEmail || '').split(',').filter(item => item !== '');
 
 
 			if (banEmail.includes('*')) {
