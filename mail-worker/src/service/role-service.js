@@ -156,7 +156,7 @@ const roleService = {
 
 	hasAvailDomainPerm(availDomain, email) {
 
-		availDomain = availDomain.split(',').filter(item => item !== '');
+		availDomain = (availDomain || '').split(',').filter(item => item !== '');
 
 		if (availDomain.length === 0) {
 			return true
@@ -164,7 +164,7 @@ const roleService = {
 
 		const availIndex = availDomain.findIndex(item => {
 			const domain = emailUtils.getDomain(email.toLowerCase());
-			const availDomainItem = item.toLowerCase();
+			const availDomainItem = item.toLowerCase().replace(/^@/, '');
 			console.log(domain,availDomainItem)
 			return domain === availDomainItem
 		})
